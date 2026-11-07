@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (批次進化版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (互動選單進化版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -24,9 +24,7 @@
         .btn-primary { background: #3182ce; }
         .btn-warning { background: #d69e2e; }
         .btn-secondary { background: #718096; }
-        .btn-camera { background: #d53f8c; }
         .btn-dark { background: #4a5568; }
-        .btn-info { background: #00b5ad; } 
         
         .thumbnail-strip { display: flex; overflow-x: auto; gap: 12px; padding: 10px 5px; margin-bottom: 15px; border-radius: 12px; background: #eef3f8; border: 1px solid #c6d4e1; min-height: 75px; align-items: center;}
         .thumbnail-wrap { position: relative; flex-shrink: 0; cursor: pointer; transition: 0.2s; }
@@ -48,40 +46,61 @@
         
         .tip { font-size: 13px; color: #718096; margin-top: 8px; line-height: 1.6; background: #f0f4f8; padding: 12px 15px; border-left: 4px solid #3182ce; border-radius: 8px; margin-bottom: 15px;}
         
-        #toast {
-            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
-            background: #132c4d; color: white; padding: 14px 24px;
-            border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-            font-weight: bold; font-size: 14px; display: none; z-index: 9999;
-            white-space: nowrap; border-left: 5px solid #319795;
-        }
+        #toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #132c4d; color: white; padding: 14px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-weight: bold; font-size: 14px; display: none; z-index: 9999; white-space: nowrap; border-left: 5px solid #319795; }
 
-        .modal-overlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(19, 44, 77, 0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px);
-        }
-        .modal-content {
-            background: white; padding: 25px 20px 20px 20px; border-radius: 20px; max-width: 90%; max-height: 90%; overflow-y: auto; position: relative;
-        }
-        .close-modal-btn {
-            position: absolute; top: 12px; right: 18px; font-size: 28px; cursor: pointer; color: #a0aec0; font-weight: bold; line-height: 1; transition: 0.2s;
-        }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(19, 44, 77, 0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: white; padding: 25px 20px 20px 20px; border-radius: 20px; max-width: 90%; max-height: 90%; overflow-y: auto; position: relative; }
+        .close-modal-btn { position: absolute; top: 12px; right: 18px; font-size: 28px; cursor: pointer; color: #a0aec0; font-weight: bold; line-height: 1; transition: 0.2s; }
 
         .rate-group { margin-bottom: 12px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f4f8fb; padding: 10px 15px; border-radius: 8px; border: 1px solid #e2e8f0; }
         .rate-group label { font-weight: bold; color: #132c4d; white-space: nowrap; }
         .rate-group input { width: 70px; padding: 6px; border: 1px solid #cbd5e0; border-radius: 6px; text-align: center; font-size: 14px; }
-        .rate-group span { color: #4a5568; font-size: 13px; }
+        
+        /* 觸控式標價面板樣式 */
+        .color-tag { padding: 8px 16px; background: #eef3f8; border: 2px solid #c6d4e1; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; color: #4a5568; transition: 0.2s; user-select: none; white-space: nowrap; }
+        .color-tag.active { background: #319795; color: white; border-color: #319795; box-shadow: 0 3px 8px rgba(49, 151, 149, 0.3); transform: scale(1.05); }
     </style>
 </head>
 <body>
 
 <div id="toast">✅ 同步成功！</div>
 
+<!-- 觸控式顏色與價格設定面板 -->
+<div id="badge-input-modal" class="modal-overlay" style="z-index: 10000;">
+    <div class="modal-content" style="width: 380px;">
+        <h3 style="margin: 0 0 15px 0; color: #132c4d; font-size: 18px; text-align: center;">🏷️ 設定商品價格與顏色</h3>
+        
+        <div style="margin-bottom: 12px;">
+            <label style="font-size: 13px; font-weight: bold; color: #4a5568;">💰 價格 (日幣) *必填</label>
+            <input type="number" id="modal-jpy" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 18px; font-weight: bold; box-sizing: border-box;" placeholder="例如: 1500">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label style="font-size: 13px; font-weight: bold; color: #4a5568;">📍 自訂代碼 (選填，預設: <span id="modal-autocode-text" style="color:#e53e3e;"></span>)</label>
+            <input type="text" id="modal-code" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 16px; box-sizing: border-box;" placeholder="留白則使用預設代碼">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label style="font-size: 13px; font-weight: bold; color: #4a5568; display: block; margin-bottom: 8px;">🎨 點擊挑選款式 (可複選)</label>
+            <div id="quick-colors" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <!-- 顏色按鈕由程式自動生成 -->
+            </div>
+            <input type="text" id="modal-colors" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 14px; box-sizing: border-box; margin-top: 10px;" placeholder="如果上面沒有，也可在此手動輸入 (用逗號分隔)" oninput="updateColorButtonsFromInput()">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary" onclick="closeBadgeModal()">取消</button>
+            <button class="btn btn-success" onclick="confirmBadgeModal()">✅ 確定新增</button>
+        </div>
+    </div>
+</div>
+
+<!-- 其他 Modal 視窗 (圖片匯出、文案匯出、設定) -->
 <div id="image-export-modal" class="modal-overlay">
     <div class="modal-content" style="text-align: center;">
         <span class="close-modal-btn" onclick="document.getElementById('image-export-modal').style.display='none'">×</span>
         <h3 style="margin: 0; color: #132c4d; font-size: 18px;">👇 請長按下方圖片</h3>
-        <p style="margin: 5px 0 0 0; font-size: 14px; color: #e53e3e; font-weight: bold;">選擇「拷貝」或「儲存影像」，即可去 LINE 貼上！</p>
+        <p style="margin: 5px 0 0 0; font-size: 14px; color: #e53e3e; font-weight: bold;">選擇「拷貝」或「儲存影像」</p>
         <img id="export-image-result" src="" style="max-width: 100%; border-radius: 10px; margin-top: 15px; border: 1px solid #dbe4f0; -webkit-touch-callout: default !important; user-select: auto !important; pointer-events: auto !important;">
     </div>
 </div>
@@ -90,7 +109,6 @@
     <div class="modal-content" style="width: 500px;">
         <span class="close-modal-btn" onclick="document.getElementById('text-export-modal').style.display='none'">×</span>
         <h3 style="margin: 0 0 15px 0; color: #132c4d; font-size: 18px; text-align: center;">💬 LINE 推播文案已生成</h3>
-        <p style="margin: 0 0 10px 0; font-size: 14px; color: #e53e3e; font-weight: bold; text-align: center;">文案已自動複製到剪貼簿！若未成功請手動拷貝：</p>
         <textarea id="final-copy-text" style="width: 100%; height: 300px; padding: 10px; border-radius: 10px; border: 1px solid #c6d4e1; font-family: inherit; font-size: 14px; resize: none;" readonly></textarea>
         <button class="btn btn-success" style="width: 100%; margin-top: 15px;" onclick="document.getElementById('text-export-modal').style.display='none'">✅ 完成</button>
     </div>
@@ -100,106 +118,58 @@
     <div class="modal-content" style="width: 420px;">
         <span class="close-modal-btn" onclick="toggleSettings()">×</span>
         <h3 style="margin: 0 0 20px 0; color: #132c4d; font-size: 18px; text-align: center;">⚙️ 系統與匯率設定</h3>
-        
         <div style="background: #eef3f8; padding: 15px; border-radius: 10px; border: 1px solid #c6d4e1; margin-bottom: 20px;">
             <label style="font-weight: bold; color: #132c4d; display: block; margin-bottom: 8px; font-size: 14px;">🟢 您的 LINE 官方帳號 ID：</label>
-            <input type="text" id="line-oa-id" placeholder="例如：@798igrjf (需包含@)" style="width: 100%; box-sizing: border-box; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e0; font-size: 15px;">
-            <p style="margin: 5px 0 0 0; font-size: 12px; color: #718096;">設定後，系統將自動產生該帳號的自動喊單網址。</p>
+            <input type="text" id="line-oa-id" placeholder="例如：@798igrjf (需包含@)" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e0;">
         </div>
-
-        <div class="rate-group">
-            <label>區間 1</label>
-            <span>日幣 ≤ <input type="number" id="r1-lim" value="1000"></span>
-            <span>倍數 <input type="number" step="0.01" id="r1-rate" value="0.30"></span>
-        </div>
-        <div class="rate-group">
-            <label>區間 2</label>
-            <span>日幣 ≤ <input type="number" id="r2-lim" value="2000"></span>
-            <span>倍數 <input type="number" step="0.01" id="r2-rate" value="0.27"></span>
-        </div>
-        <div class="rate-group">
-            <label>區間 3</label>
-            <span>日幣 ≤ <input type="number" id="r3-lim" value="5000"></span>
-            <span>倍數 <input type="number" step="0.01" id="r3-rate" value="0.25"></span>
-        </div>
-        <div class="rate-group">
-            <label>區間 4</label>
-            <span>日幣 ≤ <input type="number" id="r4-lim" value="10000"></span>
-            <span>倍數 <input type="number" step="0.01" id="r4-rate" value="0.24"></span>
-        </div>
-        <div class="rate-group">
-            <label>區間 5</label>
-            <span>超過區間 4</span>
-            <span>倍數 <input type="number" step="0.01" id="r5-rate" value="0.23"></span>
-        </div>
-        
+        <div class="rate-group"><label>區間 1</label><span>日幣 ≤ <input type="number" id="r1-lim" value="1000"></span><span>倍數 <input type="number" step="0.01" id="r1-rate" value="0.30"></span></div>
+        <div class="rate-group"><label>區間 2</label><span>日幣 ≤ <input type="number" id="r2-lim" value="2000"></span><span>倍數 <input type="number" step="0.01" id="r2-rate" value="0.27"></span></div>
+        <div class="rate-group"><label>區間 3</label><span>日幣 ≤ <input type="number" id="r3-lim" value="5000"></span><span>倍數 <input type="number" step="0.01" id="r3-rate" value="0.25"></span></div>
+        <div class="rate-group"><label>區間 4</label><span>日幣 ≤ <input type="number" id="r4-lim" value="10000"></span><span>倍數 <input type="number" step="0.01" id="r4-rate" value="0.24"></span></div>
+        <div class="rate-group"><label>區間 5</label><span>超過區間 4</span><span>倍數 <input type="number" step="0.01" id="r5-rate" value="0.23"></span></div>
         <button class="btn btn-success" style="width: 100%; margin-top: 15px;" onclick="updateRates(this)">💾 儲存設定</button>
     </div>
 </div>
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具
+        ⚡ 連線標價與推播工具 (互動選單版)
         <div class="mode-switch">
-            <label>
-                <input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)">
-                <span>🖱️ 點擊小標籤</span>
-            </label>
-            <label>
-                <input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)">
-                <span>🔲 框選完美遮蓋</span>
-            </label>
+            <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
+            <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
         </div>
     </h2>
 
-    <!-- 1. 按鈕區 -->
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
-        <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿圖片 (上限4張)</button>
-
-        <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定 (LINE ID/匯率)</button>
-        <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整最新代碼</button>
-        
+        <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿</button>
+        <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
+        <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
         <button class="btn btn-warning" onclick="copyCurrentImageToClipboard()">✂️ 複製當前圖片</button>
-        <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵分享/儲存 4 張圖</button>
+        <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存 4 張圖</button>
         <button class="btn btn-danger" onclick="undoLastBadge()">↩️ 復原標籤</button>
     </div>
     
-    <!-- 2. LINE 文案區 (記憶功能) -->
     <div class="copy-section">
         <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
         <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
-        <button class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 收集所有代碼，產生並複製 LINE 推播文案</button>
+        <button class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
     </div>
 
-    <!-- 3. 流程提示 -->
-    <div class="tip">
-        <strong>📱 快速上架流程：</strong><br>
-        1. 點擊 <b>【📁 批次上傳相簿圖片】</b> 一次選取最多 4 張商品圖。<br>
-        2. 點擊下方【縮圖】切換圖片，依序為每張圖片打上價格標籤。<br>
-        3. 點擊 <b>【🚀 一鍵分享/儲存 4 張圖】</b> 瞬間存入相簿，去 LINE 勾選這 4 張傳送。<br>
-        4. 在上方黃色區塊打好開場白後，點擊 <b>【📋 產生並複製 LINE 推播文案】</b> 去 LINE 貼上發送。<br>
-        5. 最後務必點擊最下方 <b>【☁️ 批次確認並同步所有照片到後台】</b>，機器人才抓得到客人的喊單！
-    </div>
-
-    <!-- 4. 縮圖列 -->
     <div class="thumbnail-strip" id="thumbnail-strip">
         <p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>
     </div>
 
-    <!-- 5. 標籤大小調整 -->
     <div class="slider-container">
         <label for="size-slider">🔍 標籤大小：</label>
         <input type="range" id="size-slider" min="10" max="100" value="25" oninput="redrawCanvas()">
     </div>
     
-    <!-- 6. 大畫布 -->
     <div class="canvas-container" id="canvas-box">
         <p id="placeholder-text" style="color: #a0aec0; font-weight: bold; font-size: 16px;">請選取一張圖片開始標價</p>
         <canvas id="photo-canvas" style="display:none;"></canvas>
     </div>
 
-    <!-- 7. 極速同步按鈕 -->
     <button class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
 </div>
 
@@ -222,12 +192,70 @@
     let lastTapTime = 0; 
 
     let exchangeRates = [
-        { limit: 1000, rate: 0.30 },
-        { limit: 2000, rate: 0.27 },
-        { limit: 5000, rate: 0.25 },
-        { limit: 10000, rate: 0.24 },
-        { limit: 9999999, rate: 0.23 } 
+        { limit: 1000, rate: 0.30 }, { limit: 2000, rate: 0.27 },
+        { limit: 5000, rate: 0.25 }, { limit: 10000, rate: 0.24 }, { limit: 9999999, rate: 0.23 }
     ];
+
+    // === 觸控式面板控制邏輯 ===
+    let pendingBadge = null;
+    let pendingBadgeCallback = null;
+    const commonColors = ["紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其"];
+    
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('quick-colors').innerHTML = commonColors.map(c => `<span class="color-tag" onclick="toggleColor('${c}', this)">${c}</span>`).join('');
+        refreshCodes(false);
+        let savedLineId = localStorage.getItem("lineOaId");
+        if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
+        let savedPromoText = localStorage.getItem("promoText");
+        if(savedPromoText) document.getElementById('promo-text').value = savedPromoText;
+    });
+
+    function toggleColor(color, el) {
+        el.classList.toggle('active');
+        let actives = Array.from(document.querySelectorAll('.color-tag.active')).map(e => e.innerText);
+        document.getElementById('modal-colors').value = actives.join(',');
+    }
+
+    function updateColorButtonsFromInput() {
+        let current = document.getElementById('modal-colors').value.split(',').map(s => s.trim());
+        document.querySelectorAll('.color-tag').forEach(el => {
+            if (current.includes(el.innerText)) el.classList.add('active');
+            else el.classList.remove('active');
+        });
+    }
+
+    function openBadgeModal(x, y, autoCode, cw, ch, existingData, callback) {
+        pendingBadge = { x, y, autoCode, cw, ch };
+        pendingBadgeCallback = callback;
+        
+        document.getElementById('modal-autocode-text').innerText = autoCode;
+        document.getElementById('modal-jpy').value = existingData ? existingData.jpy : '';
+        document.getElementById('modal-code').value = (existingData && existingData.code !== autoCode) ? existingData.code : '';
+        document.getElementById('modal-colors').value = existingData && existingData.colors ? existingData.colors : '';
+        
+        updateColorButtonsFromInput(); 
+        document.getElementById('badge-input-modal').style.display = 'flex';
+        setTimeout(() => document.getElementById('modal-jpy').focus(), 100);
+    }
+
+    function closeBadgeModal() {
+        document.getElementById('badge-input-modal').style.display = 'none';
+        pendingBadge = null; pendingBadgeCallback = null;
+        redrawCanvas();
+    }
+
+    function confirmBadgeModal() {
+        let jpy = parseInt(document.getElementById('modal-jpy').value);
+        if (!jpy || jpy <= 0) return alert("⚠️ 請輸入有效的日幣金額！");
+        let customCode = document.getElementById('modal-code').value.trim().toUpperCase();
+        let code = customCode || pendingBadge.autoCode;
+        let colors = document.getElementById('modal-colors').value.trim();
+        
+        document.getElementById('badge-input-modal').style.display = 'none';
+        if (pendingBadgeCallback) {
+            pendingBadgeCallback(code, jpy, colors, pendingBadge.x, pendingBadge.y, pendingBadge.cw, pendingBadge.ch);
+        }
+    }
 
     function showToast(msg) {
         let toast = document.getElementById('toast');
@@ -237,17 +265,7 @@
         setTimeout(() => { toast.style.display = 'none'; }, 3000);
     }
 
-    function savePromoText() {
-        localStorage.setItem("promoText", document.getElementById('promo-text').value);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-        refreshCodes(false);
-        let savedLineId = localStorage.getItem("lineOaId");
-        if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
-        let savedPromoText = localStorage.getItem("promoText");
-        if(savedPromoText) document.getElementById('promo-text').value = savedPromoText;
-    });
+    function savePromoText() { localStorage.setItem("promoText", document.getElementById('promo-text').value); }
 
     function refreshCodes(silent = false) {
         if(!silent) showToast("⏳ 正在與雲端核對最新資料...");
@@ -261,14 +279,10 @@
                         siteSettings = JSON.parse(data[setIdx].img) || {};
                         if (siteSettings.exchangeRates) {
                             exchangeRates = siteSettings.exchangeRates;
-                            document.getElementById('r1-lim').value = exchangeRates[0].limit;
-                            document.getElementById('r1-rate').value = exchangeRates[0].rate;
-                            document.getElementById('r2-lim').value = exchangeRates[1].limit;
-                            document.getElementById('r2-rate').value = exchangeRates[1].rate;
-                            document.getElementById('r3-lim').value = exchangeRates[2].limit;
-                            document.getElementById('r3-rate').value = exchangeRates[2].rate;
-                            document.getElementById('r4-lim').value = exchangeRates[3].limit;
-                            document.getElementById('r4-rate').value = exchangeRates[3].rate;
+                            for(let i=1; i<=4; i++){
+                                document.getElementById(`r${i}-lim`).value = exchangeRates[i-1].limit;
+                                document.getElementById(`r${i}-rate`).value = exchangeRates[i-1].rate;
+                            }
                             document.getElementById('r5-rate').value = exchangeRates[4].rate;
                         }
                     } catch(e) {}
@@ -276,21 +290,16 @@
                 }
                 data.forEach(p => { if (p.id) usedCodes.add(String(p.id).toUpperCase()); });
                 if(!silent) showToast("✅ 雲端資料已同步完成！");
-            }).catch(err => {
-                if(!silent) showToast("⚠️ 資料載入失敗，請檢查網路");
-            });
+            }).catch(err => { if(!silent) showToast("⚠️ 資料載入失敗，請檢查網路"); });
     }
 
     function getNextAvailableCode() {
         let localUsed = new Set(usedCodes);
-        imageFiles.forEach(imgObj => {
-            imgObj.badges.forEach(b => { if (b.code) localUsed.add(String(b.code).toUpperCase()); });
-        });
+        imageFiles.forEach(imgObj => { imgObj.badges.forEach(b => { if (b.code) localUsed.add(String(b.code).toUpperCase()); }); });
         const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         for (let i = 0; i < letters.length; i++) {
-            let letter = letters[i];
             for (let num = 1; num <= 999; num++) {
-                let code = letter + num.toString().padStart(3, '0');
+                let code = letters[i] + num.toString().padStart(3, '0');
                 if (!localUsed.has(code)) return code; 
             }
         }
@@ -304,16 +313,13 @@
 
     function updateRates(btn) {
         let originalBtnText = btn.innerText;
-        btn.innerText = "⏳ 儲存設定中...";
-        btn.disabled = true;
-
+        btn.innerText = "⏳ 儲存設定中..."; btn.disabled = true;
         let oaId = document.getElementById('line-oa-id').value.trim();
         if (oaId) {
-            if (!oaId.startsWith('@')) oaId = '@' + oaId; // 🌟 防呆：忘記打@自動補上
+            if (!oaId.startsWith('@')) oaId = '@' + oaId; 
             document.getElementById('line-oa-id').value = oaId;
             localStorage.setItem("lineOaId", oaId);
         }
-
         exchangeRates[0].limit = parseFloat(document.getElementById('r1-lim').value) || 1000;
         exchangeRates[0].rate = parseFloat(document.getElementById('r1-rate').value) || 0.3;
         exchangeRates[1].limit = parseFloat(document.getElementById('r2-lim').value) || 2000;
@@ -322,25 +328,15 @@
         exchangeRates[2].rate = parseFloat(document.getElementById('r3-rate').value) || 0.25;
         exchangeRates[3].limit = parseFloat(document.getElementById('r4-lim').value) || 10000;
         exchangeRates[3].rate = parseFloat(document.getElementById('r4-rate').value) || 0.24;
-        exchangeRates[4].limit = 9999999; 
-        exchangeRates[4].rate = parseFloat(document.getElementById('r5-rate').value) || 0.23;
+        exchangeRates[4].limit = 9999999; exchangeRates[4].rate = parseFloat(document.getElementById('r5-rate').value) || 0.23;
 
-        imageFiles.forEach(imgObj => {
-            imgObj.badges.forEach(b => { b.twd = calculateTWD(b.jpy); });
-        });
+        imageFiles.forEach(imgObj => { imgObj.badges.forEach(b => { b.twd = calculateTWD(b.jpy); }); });
         if (currentImgIndex !== -1) redrawCanvas();
         
         siteSettings.exchangeRates = exchangeRates;
-        fetch(GAS_URL, { 
-            method: "POST", 
-            body: JSON.stringify({ action: "updateProduct", data: { id: "_SITE_SETTINGS_", name: "系統設定", price: 0, img: JSON.stringify(siteSettings) } }) 
-        }).then(() => {
-            showToast("✅ 設定已儲存並套用！");
-        }).finally(() => {
-            btn.innerText = originalBtnText;
-            btn.disabled = false;
-            toggleSettings();
-        });
+        fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "updateProduct", data: { id: "_SITE_SETTINGS_", name: "系統設定", price: 0, img: JSON.stringify(siteSettings) } }) })
+            .then(() => showToast("✅ 設定已儲存並套用！"))
+            .finally(() => { btn.innerText = originalBtnText; btn.disabled = false; toggleSettings(); });
     }
 
     function changeMode(mode) { currentMode = mode; }
@@ -356,11 +352,7 @@
     document.getElementById('image-loader').addEventListener('change', function(e) {
         let files = Array.from(e.target.files);
         if(files.length === 0) return;
-        
-        if (files.length > 4) {
-            alert("⚠️ 為了確保順暢，一次最多只能處理 4 張照片喔！系統已自動為您保留前 4 張。");
-            files = files.slice(0, 4);
-        }
+        if (files.length > 4) { alert("⚠️ 一次最多只能處理 4 張照片喔！"); files = files.slice(0, 4); }
         
         showToast("⏳ 正在載入圖片，請稍候...");
         let loadedCount = 0;
@@ -381,19 +373,14 @@
                 let imgObj = new Image();
                 imgObj.onload = function() {
                     const MAX_SIZE = 1200; 
-                    let w = imgObj.width;
-                    let h = imgObj.height;
+                    let w = imgObj.width; let h = imgObj.height;
                     if (w > MAX_SIZE || h > MAX_SIZE) {
                         let ratio = Math.min(MAX_SIZE / w, MAX_SIZE / h);
-                        w = Math.round(w * ratio);
-                        h = Math.round(h * ratio);
+                        w = Math.round(w * ratio); h = Math.round(h * ratio);
                     }
                     let tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = w;
-                    tempCanvas.height = h;
-                    let tCtx = tempCanvas.getContext('2d');
-                    tCtx.drawImage(imgObj, 0, 0, w, h);
-                    
+                    tempCanvas.width = w; tempCanvas.height = h;
+                    tempCanvas.getContext('2d').drawImage(imgObj, 0, 0, w, h);
                     let optimizedDataUrl = tempCanvas.toDataURL('image/jpeg', 0.85);
                     let finalImgObj = new Image();
                     finalImgObj.onload = function() {
@@ -402,10 +389,8 @@
                     };
                     finalImgObj.src = optimizedDataUrl;
                 };
-                imgObj.onerror = function() { checkDone(); };
                 imgObj.src = event.target.result; 
             };
-            reader.onerror = function() { checkDone(); };
             reader.readAsDataURL(file);
         });
     });
@@ -432,8 +417,7 @@
                         let finalImg = new Image();
                         finalImg.onload = function() {
                             imageFiles.push({ fileDataUrl: optUrl, imgElement: finalImg, badges: [] });
-                            renderThumbnailStrip();
-                            switchImage(imageFiles.length - 1);
+                            renderThumbnailStrip(); switchImage(imageFiles.length - 1);
                         };
                         finalImg.src = optUrl;
                     };
@@ -447,41 +431,24 @@
 
     function renderThumbnailStrip() {
         let strip = document.getElementById('thumbnail-strip');
-        if (imageFiles.length === 0) {
-            strip.innerHTML = '<p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>';
-            return;
-        }
-
+        if (imageFiles.length === 0) { strip.innerHTML = '<p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>'; return; }
         let html = '';
         imageFiles.forEach((obj, idx) => {
             let activeClass = (idx === currentImgIndex) ? 'active' : '';
             let hasBadgesClass = (obj.badges.length > 0) ? 'has-badges' : '';
-            html += `
-                <div class="thumbnail-wrap ${activeClass} ${hasBadgesClass}" onclick="switchImage(${idx})">
-                    <img src="${obj.fileDataUrl}">
-                    <div class="badge-count">${obj.badges.length}</div>
-                </div>
-            `;
+            html += `<div class="thumbnail-wrap ${activeClass} ${hasBadgesClass}" onclick="switchImage(${idx})">
+                    <img src="${obj.fileDataUrl}"><div class="badge-count">${obj.badges.length}</div></div>`;
         });
         strip.innerHTML = html;
     }
 
     function switchImage(idx) {
         if (idx < 0 || idx >= imageFiles.length) return;
-        currentImgIndex = idx;
-        renderThumbnailStrip();
-        initCanvasForCurrentImg();
-    }
-
-    function initCanvasForCurrentImg() {
-        if (currentImgIndex === -1) return;
+        currentImgIndex = idx; renderThumbnailStrip();
         let img = imageFiles[currentImgIndex].imgElement;
-        
-        canvas.width = img.width;
-        canvas.height = img.height;
+        canvas.width = img.width; canvas.height = img.height;
         document.getElementById('placeholder-text').style.display = 'none';
-        canvas.style.display = 'block';
-        redrawCanvas();
+        canvas.style.display = 'block'; redrawCanvas();
     }
 
     function copyCurrentImageToClipboard() {
@@ -489,72 +456,42 @@
         try {
             canvas.toBlob(blob => {
                 if(!blob) throw new Error("blob failed");
-                const item = new ClipboardItem({ "image/png": blob });
-                navigator.clipboard.write([item]).then(() => {
+                navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => {
                     showToast("✅ 當前圖片已複製到剪貼簿！可直接去 LINE 貼上");
                 }).catch(err => {
-                    let dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-                    let resultImg = document.getElementById('export-image-result');
-                    resultImg.src = dataUrl;
+                    document.getElementById('export-image-result').src = canvas.toDataURL('image/jpeg', 0.9);
                     document.getElementById('image-export-modal').style.display = 'flex';
                 });
             }, 'image/png');
         } catch(e) {
-            let dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-            let resultImg = document.getElementById('export-image-result');
-            resultImg.src = dataUrl;
+            document.getElementById('export-image-result').src = canvas.toDataURL('image/jpeg', 0.9);
             document.getElementById('image-export-modal').style.display = 'flex';
         }
     }
 
-    // 🌟 批次產生並利用 iOS Web Share API，一鍵儲存 4 張圖！
     async function downloadAllImages() {
         if (imageFiles.length === 0) return alert("沒有圖片可匯出！");
-        
         let validImages = imageFiles.filter(img => img.badges.length > 0);
         if (validImages.length === 0) validImages = imageFiles; 
-
         showToast(`⏳ 正在準備 ${validImages.length} 張圖片...`);
-        let originalIndex = currentImgIndex;
-        let filesToShare = [];
-        
+        let originalIndex = currentImgIndex; let filesToShare = [];
         for (let i = 0; i < imageFiles.length; i++) {
             if (!validImages.includes(imageFiles[i])) continue;
-            switchImage(i); 
-            await new Promise(r => setTimeout(r, 30)); 
-            
+            switchImage(i); await new Promise(r => setTimeout(r, 30)); 
             let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-            let file = new File([blob], `連線商品_${new Date().getTime()}_${i+1}.jpg`, { type: 'image/jpeg' });
-            filesToShare.push(file);
+            filesToShare.push(new File([blob], `連線商品_${new Date().getTime()}_${i+1}.jpg`, { type: 'image/jpeg' }));
         }
-
         switchImage(originalIndex);
-
         if (navigator.canShare && navigator.canShare({ files: filesToShare })) {
-            try {
-                await navigator.share({
-                    files: filesToShare,
-                    title: '連線商品圖'
-                });
-                showToast("✅ 已開啟分享選單，請點擊「儲存影像」");
-            } catch (err) {
-                console.error(err);
-                showToast("⚠️ 分享已取消");
-            }
-        } else {
-            // 如果瀏覽器不支援，退回單張彈窗
-            showToast("⚠️ 您的瀏覽器不支援批次儲存，請使用【✂️ 複製當前圖片】");
-        }
+            try { await navigator.share({ files: filesToShare, title: '連線商品圖' }); showToast("✅ 已開啟分享選單"); } catch (err) { showToast("⚠️ 分享已取消"); }
+        } else { showToast("⚠️ 您的瀏覽器不支援批次儲存，請使用【✂️ 複製當前圖片】"); }
     }
 
+    // === LINE 推播文案產生 (支援顏色互動判斷) ===
     function generateLineCopy() {
         let oaId = document.getElementById('line-oa-id').value.trim();
-        if (!oaId) {
-            toggleSettings();
-            return alert("⚠️ 請先在設定面板中輸入您的 LINE 官方帳號 ID (例如 @798igrjf)");
-        }
-        
-        if (!oaId.startsWith('@')) oaId = '@' + oaId; // 🌟 防呆補@
+        if (!oaId) { toggleSettings(); return alert("⚠️ 請先在設定面板中輸入您的 LINE 官方帳號 ID"); }
+        if (!oaId.startsWith('@')) oaId = '@' + oaId; 
 
         let greetingText = document.getElementById('promo-text').value.trim();
         let finalText = greetingText ? greetingText + "\n\n" : "";
@@ -563,31 +500,30 @@
         imageFiles.forEach(imgObj => {
             if (imgObj.badges.length > 0) {
                 imgObj.badges.forEach(b => {
-                    let rawMsg = `${b.code} +1`;
+                    let hasColors = (b.colors && b.colors.trim() !== "");
+                    let rawMsg = hasColors ? `查看 ${b.code} 款式` : `${b.code} +1`;
                     let encodedMsg = encodeURIComponent(rawMsg);
                     let url = `https://line.me/R/oaMessage/${oaId}/?${encodedMsg}`;
-                    finalText += `🏷️ ${b.code}  NT$${b.twd}\n👉 點擊自動+1: ${url}\n\n`;
+                    
+                    if (hasColors) {
+                        finalText += `🏷️ ${b.code}  NT$${b.twd} (多款挑色)\n👉 點此開啟自動選單: ${url}\n\n`;
+                    } else {
+                        finalText += `🏷️ ${b.code}  NT$${b.twd}\n👉 點擊自動+1: ${url}\n\n`;
+                    }
                     totalItems++;
                 });
             }
         });
 
         if (totalItems === 0) return alert("⚠️ 目前尚未為任何圖片打上標籤代碼！");
-
         document.getElementById('final-copy-text').value = finalText;
         document.getElementById('text-export-modal').style.display = 'flex';
-
-        navigator.clipboard.writeText(finalText).then(() => {
-            showToast("✅ 文案已成功複製到剪貼簿！可以去 LINE 貼上了");
-        }).catch(err => {
-            console.error("複製失敗:", err);
-            document.getElementById('final-copy-text').select();
-        });
+        navigator.clipboard.writeText(finalText).then(() => showToast("✅ 文案已成功複製！可以去 LINE 貼上了")).catch(err => document.getElementById('final-copy-text').select());
     }
 
     function getPointerPos(e) {
         const rect = canvas.getBoundingClientRect();
-        let clientX = e.clientX; let clientY = e.clientY;
+        let clientX = e.clientX, clientY = e.clientY;
         if (e.touches && e.touches.length > 0) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
         else if (e.changedTouches && e.changedTouches.length > 0) { clientX = e.changedTouches[0].clientX; clientY = e.changedTouches[0].clientY; }
         return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
@@ -598,39 +534,13 @@
         let text = `${displayCode} NT$${b.twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
-        let fontStack = "'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', 'Marker Felt', sans-serif";
-        ctx.font = `bold ${fontSize}px ${fontStack}`;
+        ctx.font = `bold ${fontSize}px sans-serif`;
         let textWidth = ctx.measureText(text).width;
-        let paddingX = fontSize * 1.5; let paddingY = fontSize * 1.0;
-        let contentWidth = textWidth + paddingX * 2.2; let contentHeight = fontSize + paddingY * 1.5;
-        let finalBoxWidth = Math.max(contentWidth, b.cw || 0); let finalBoxHeight = Math.max(contentHeight, b.ch || 0);
+        let finalBoxWidth = Math.max(textWidth + fontSize * 3, b.cw || 0); let finalBoxHeight = Math.max(fontSize * 2.5, b.ch || 0);
         return { left: b.x - finalBoxWidth / 2, right: b.x + finalBoxWidth / 2, top: b.y - finalBoxHeight / 2, bottom: b.y + finalBoxHeight / 2 };
     }
 
-    function parseAndAddBadge(input, x, y, autoCode, cw = 0, ch = 0) {
-        if (!input || currentImgIndex === -1) return;
-        let code = "", jpy = 0;
-        input = input.trim().replace(/\s+/g, ' ');
-        let parts = input.split(' ');
-        
-        if (parts.length > 1 && isNaN(parseInt(parts[0]))) { 
-            code = parts[0].toUpperCase(); 
-            for (let i = parts.length - 1; i >= 1; i--) {
-                let parsed = parseInt(parts[i]);
-                if (!isNaN(parsed)) { jpy = parsed; break; }
-            }
-        } else { 
-            code = autoCode || getNextAvailableCode();
-            jpy = parseInt(parts[0]) || 0; 
-        }
-
-        if (jpy <= 0) return alert("⚠️ 請輸入有效的日幣金額！");
-        let twd = calculateTWD(jpy);
-        imageFiles[currentImgIndex].badges.push({ x, y, code, jpy, twd, cw, ch });
-        redrawCanvas();
-        renderThumbnailStrip(); 
-    }
-
+    // 觸控雙擊修改
     function triggerDoubleTap(pos) {
         if (currentImgIndex === -1) return false;
         let badges = imageFiles[currentImgIndex].badges;
@@ -638,20 +548,10 @@
             let box = getBadgeHitbox(badges[i]);
             if (pos.x >= box.left && pos.x <= box.right && pos.y >= box.top && pos.y <= box.bottom) {
                 let b = badges[i];
-                setTimeout(() => {
-                    let input = prompt(`✏️ 請修改【日幣價格】\n(目前代碼：${b.code}，若要改代碼，請輸入: 新代碼 日幣)`, b.jpy);
-                    if (input) {
-                        let code = b.code, jpy = 0;
-                        let parts = input.trim().replace(/\s+/g, ' ').split(' ');
-                        if (parts.length > 1 && isNaN(parseInt(parts[0]))) { 
-                            code = parts[0].toUpperCase(); 
-                            for (let k = parts.length - 1; k >= 1; k--) {
-                                if (!isNaN(parseInt(parts[k]))) { jpy = parseInt(parts[k]); break; }
-                            }
-                        } else { jpy = parseInt(parts[0]) || 0; }
-                        if (jpy > 0) { b.code = code; b.jpy = jpy; b.twd = calculateTWD(jpy); redrawCanvas(); }
-                    }
-                }, 50);
+                openBadgeModal(b.x, b.y, b.code, b.cw, b.ch, b, (code, jpy, colors) => {
+                    b.code = code; b.jpy = jpy; b.twd = calculateTWD(jpy); b.colors = colors;
+                    redrawCanvas();
+                });
                 return true; 
             }
         }
@@ -660,23 +560,16 @@
 
     function handlePointerDown(e) {
         if (currentImgIndex === -1) return;
-        let currentTime = new Date().getTime();
-        let tapLength = currentTime - lastTapTime;
+        let currentTime = new Date().getTime(); let tapLength = currentTime - lastTapTime;
         const pos = getPointerPos(e);
-
-        if (tapLength < 300 && tapLength > 0) {
-            if (triggerDoubleTap(pos)) { e.preventDefault(); return; }
-        }
-        lastTapTime = currentTime;
-        startX = pos.x; startY = pos.y; isClick = true;
+        if (tapLength < 300 && tapLength > 0) { if (triggerDoubleTap(pos)) { e.preventDefault(); return; } }
+        lastTapTime = currentTime; startX = pos.x; startY = pos.y; isClick = true;
 
         let badges = imageFiles[currentImgIndex].badges;
         for (let i = badges.length - 1; i >= 0; i--) {
             let box = getBadgeHitbox(badges[i]);
             if (pos.x >= box.left && pos.x <= box.right && pos.y >= box.top && pos.y <= box.bottom) {
-                isDragging = true; dragTargetIndex = i; 
-                dragOffsetX = pos.x - badges[i].x; dragOffsetY = pos.y - badges[i].y;
-                return;
+                isDragging = true; dragTargetIndex = i; dragOffsetX = pos.x - badges[i].x; dragOffsetY = pos.y - badges[i].y; return;
             }
         }
         if (currentMode === 'cover') { isDrawingBox = true; boxCurrentX = pos.x; boxCurrentY = pos.y; }
@@ -686,27 +579,20 @@
         if (currentImgIndex === -1) return;
         if (isDragging || isDrawingBox) { e.preventDefault(); }
         const pos = getPointerPos(e);
-        let badges = imageFiles[currentImgIndex].badges;
-        
         if (isDragging && dragTargetIndex !== -1) {
-            isClick = false; 
-            badges[dragTargetIndex].x = pos.x - dragOffsetX; 
-            badges[dragTargetIndex].y = pos.y - dragOffsetY; 
-            redrawCanvas();
-        } 
-        else if (isDrawingBox) {
+            isClick = false; imageFiles[currentImgIndex].badges[dragTargetIndex].x = pos.x - dragOffsetX; 
+            imageFiles[currentImgIndex].badges[dragTargetIndex].y = pos.y - dragOffsetY; redrawCanvas();
+        } else if (isDrawingBox) {
             isClick = false; boxCurrentX = pos.x; boxCurrentY = pos.y; redrawCanvas();
-            ctx.save();
-            ctx.strokeStyle = "#e53e3e"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+            ctx.save(); ctx.strokeStyle = "#e53e3e"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
             ctx.strokeRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY);
-            ctx.fillStyle = "rgba(229, 62, 62, 0.2)";
-            ctx.fillRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY);
-            ctx.restore();
+            ctx.fillStyle = "rgba(229, 62, 62, 0.2)"; ctx.fillRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY); ctx.restore();
         } else {
             if (Math.abs(pos.x - startX) > 5 || Math.abs(pos.y - startY) > 5) isClick = false; 
         }
     }
 
+    // 觸控點擊與畫框結束 (喚出面板)
     function handlePointerUp(e) {
         if (currentImgIndex === -1) return;
         if (isDragging) { isDragging = false; dragTargetIndex = -1; } 
@@ -715,49 +601,28 @@
             let w = Math.abs(boxCurrentX - startX); let h = Math.abs(boxCurrentY - startY);
             let cx = Math.min(startX, boxCurrentX) + w / 2; let cy = Math.min(startY, boxCurrentY) + h / 2;
             
-            if (w > 20 && h > 20) {
-                setTimeout(() => {
-                    let autoCode = getNextAvailableCode();
-                    let input = prompt(`📍 自動配發代碼：【${autoCode}】\n💰 請輸入「日幣價格」：\n(若要自訂代碼，請輸入: 代碼 價格)`);
-                    if (input) parseAndAddBadge(input, cx, cy, autoCode, w, h);
-                    else redrawCanvas();
-                }, 50);
-            } else {
-                redrawCanvas();
-                if (isClick) {
-                    setTimeout(() => {
-                        let autoCode = getNextAvailableCode();
-                        let input = prompt(`📍 自動配發代碼：【${autoCode}】\n💰 請輸入「日幣價格」：\n(若要自訂代碼，請輸入: 代碼 價格)`);
-                        parseAndAddBadge(input, startX, startY, autoCode);
-                    }, 50);
-                }
-            }
+            let callback = (code, jpy, colors, px, py, pcw, pch) => {
+                let twd = calculateTWD(jpy);
+                imageFiles[currentImgIndex].badges.push({ x: px, y: py, code, jpy, twd, cw: pcw, ch: pch, colors });
+                redrawCanvas(); renderThumbnailStrip();
+            };
+            if (w > 20 && h > 20) { openBadgeModal(cx, cy, getNextAvailableCode(), w, h, null, callback); } 
+            else { redrawCanvas(); if (isClick) openBadgeModal(startX, startY, getNextAvailableCode(), 0, 0, null, callback); }
         } 
         else if (isClick && currentMode === 'click') {
-            setTimeout(() => {
-                let autoCode = getNextAvailableCode();
-                let input = prompt(`📍 自動配發代碼：【${autoCode}】\n💰 請輸入「日幣價格」：\n(若要自訂代碼，請輸入: 代碼 價格)`);
-                parseAndAddBadge(input, startX, startY, autoCode);
-            }, 50);
+            openBadgeModal(startX, startY, getNextAvailableCode(), 0, 0, null, (code, jpy, colors, px, py) => {
+                let twd = calculateTWD(jpy);
+                imageFiles[currentImgIndex].badges.push({ x: px, y: py, code, jpy, twd, cw: 0, ch: 0, colors });
+                redrawCanvas(); renderThumbnailStrip();
+            });
         }
     }
 
-    canvas.addEventListener('mousedown', handlePointerDown);
-    canvas.addEventListener('mousemove', handlePointerMove);
-    canvas.addEventListener('mouseup', handlePointerUp);
-    canvas.addEventListener('mouseleave', function() {
-        if (isDragging) { isDragging = false; dragTargetIndex = -1; }
-        if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); }
-    });
+    canvas.addEventListener('mousedown', handlePointerDown); canvas.addEventListener('mousemove', handlePointerMove); canvas.addEventListener('mouseup', handlePointerUp);
+    canvas.addEventListener('mouseleave', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
     canvas.addEventListener('dblclick', function(e) { triggerDoubleTap(getPointerPos(e)); });
-
-    canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
-    canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
-    canvas.addEventListener('touchend', handlePointerUp);
-    canvas.addEventListener('touchcancel', function() {
-        if (isDragging) { isDragging = false; dragTargetIndex = -1; }
-        if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); }
-    });
+    canvas.addEventListener('touchstart', handlePointerDown, { passive: false }); canvas.addEventListener('touchmove', handlePointerMove, { passive: false }); canvas.addEventListener('touchend', handlePointerUp);
+    canvas.addEventListener('touchcancel', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
 
     function redrawCanvas() {
         if (currentImgIndex === -1) return;
@@ -772,166 +637,101 @@
         ctx.bezierCurveTo(50, 85, 100, 60, 100, 30); ctx.bezierCurveTo(100, -10, 50, -10, 50, 30);
         ctx.fillStyle = "#b73229"; ctx.fill(); ctx.restore();
     }
-
     function drawPaw(ctx, x, y, size, rotationDeg = 0) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(rotationDeg * Math.PI / 180); ctx.scale(size/100, size/100);
-        ctx.fillStyle = "#5c4033"; 
-        ctx.beginPath(); ctx.ellipse(50, 70, 22, 18, 0, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(25, 45, 10, 14, -Math.PI/6, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(40, 25, 10, 14, -Math.PI/12, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(60, 25, 10, 14, Math.PI/12, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(75, 45, 10, 14, Math.PI/6, 0, Math.PI*2); ctx.fill();
-        ctx.restore();
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rotationDeg * Math.PI / 180); ctx.scale(size/100, size/100); ctx.fillStyle = "#5c4033"; 
+        ctx.beginPath(); ctx.ellipse(50, 70, 22, 18, 0, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(25, 45, 10, 14, -Math.PI/6, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(40, 25, 10, 14, -Math.PI/12, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(60, 25, 10, 14, Math.PI/12, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(75, 45, 10, 14, Math.PI/6, 0, Math.PI*2); ctx.fill(); ctx.restore();
     }
 
     function drawPriceBadge(x, y, code, jpy, twd, cw = 0, ch = 0) {
         ctx.save();
-        let displayCode = code ? code : "UNKNOWN";
-        let text = `${displayCode} NT$${twd}`;
+        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode} NT$${twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
         let fontStack = "'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', 'Marker Felt', sans-serif";
         ctx.font = `bold ${fontSize}px ${fontStack}`;
         let textWidth = ctx.measureText(text).width;
         let paddingX = fontSize * 1.5; let paddingY = fontSize * 1.0;
-        let contentWidth = textWidth + paddingX * 2.2; let contentHeight = fontSize + paddingY * 1.5;
-        let finalBoxWidth = Math.max(contentWidth, cw); let finalBoxHeight = Math.max(contentHeight, ch);
+        let finalBoxWidth = Math.max(textWidth + paddingX * 2.2, cw); let finalBoxHeight = Math.max(fontSize + paddingY * 1.5, ch);
         
         let left = x - finalBoxWidth / 2; let top = y - finalBoxHeight / 2;
         let holeX = left + finalBoxWidth - fontSize * 1.2; let holeY = top + finalBoxHeight / 2;
         let eyeletRadius = fontSize * 0.35;
 
-        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius);
-        ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
+        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius); ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
         ctx.lineWidth = Math.max(3, fontSize * 0.2); ctx.strokeStyle = "#c0a887"; ctx.stroke();
-        
-        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius);
-        ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
-        ctx.lineWidth = Math.max(3, fontSize * 0.2); ctx.strokeStyle = "#7a5c40"; ctx.setLineDash([fontSize * 0.3, fontSize * 0.3]); ctx.stroke();
-        ctx.setLineDash([]); 
+        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius); ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
+        ctx.lineWidth = Math.max(3, fontSize * 0.2); ctx.strokeStyle = "#7a5c40"; ctx.setLineDash([fontSize * 0.3, fontSize * 0.3]); ctx.stroke(); ctx.setLineDash([]); 
 
-        ctx.shadowColor = "rgba(0, 0, 0, 0.4)"; ctx.shadowBlur = fontSize * 0.4; ctx.shadowOffsetY = fontSize * 0.2;
-        ctx.fillStyle = "#d3b38c"; 
-
-        ctx.beginPath();
-        let sX = finalBoxWidth / 8; let sY = finalBoxHeight / 5; let v = fontSize * 0.1; 
-        ctx.moveTo(left, top);
-        ctx.lineTo(left + sX*1, top + v); ctx.lineTo(left + sX*2, top - v);
-        ctx.lineTo(left + sX*3, top + v); ctx.lineTo(left + sX*4, top - v);
-        ctx.lineTo(left + sX*5, top + v); ctx.lineTo(left + sX*6, top - v);
-        ctx.lineTo(left + sX*7, top + v); ctx.lineTo(left + finalBoxWidth, top);
-        ctx.lineTo(left + finalBoxWidth - v, top + sY*1); ctx.lineTo(left + finalBoxWidth + v, top + sY*2);
-        ctx.lineTo(left + finalBoxWidth - v, top + sY*3); ctx.lineTo(left + finalBoxWidth + v, top + sY*4);
-        ctx.lineTo(left + finalBoxWidth, top + finalBoxHeight);
-        ctx.lineTo(left + sX*7, top + finalBoxHeight - v); ctx.lineTo(left + sX*6, top + finalBoxHeight + v);
-        ctx.lineTo(left + sX*5, top + finalBoxHeight - v); ctx.lineTo(left + sX*4, top + finalBoxHeight + v);
-        ctx.lineTo(left + sX*3, top + finalBoxHeight - v); ctx.lineTo(left + sX*2, top + finalBoxHeight + v);
-        ctx.lineTo(left + sX*1, top + finalBoxHeight - v); ctx.lineTo(left, top + finalBoxHeight);
-        ctx.lineTo(left + v, top + sY*4); ctx.lineTo(left - v, top + sY*3);
-        ctx.lineTo(left + v, top + sY*2); ctx.lineTo(left - v, top + sY*1);
-        ctx.closePath(); ctx.fill();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.4)"; ctx.shadowBlur = fontSize * 0.4; ctx.shadowOffsetY = fontSize * 0.2; ctx.fillStyle = "#d3b38c"; 
+        ctx.beginPath(); let sX = finalBoxWidth / 8; let sY = finalBoxHeight / 5; let v = fontSize * 0.1; 
+        ctx.moveTo(left, top); ctx.lineTo(left + sX*1, top + v); ctx.lineTo(left + sX*2, top - v); ctx.lineTo(left + sX*3, top + v); ctx.lineTo(left + sX*4, top - v);
+        ctx.lineTo(left + sX*5, top + v); ctx.lineTo(left + sX*6, top - v); ctx.lineTo(left + sX*7, top + v); ctx.lineTo(left + finalBoxWidth, top);
+        ctx.lineTo(left + finalBoxWidth - v, top + sY*1); ctx.lineTo(left + finalBoxWidth + v, top + sY*2); ctx.lineTo(left + finalBoxWidth - v, top + sY*3); ctx.lineTo(left + finalBoxWidth + v, top + sY*4);
+        ctx.lineTo(left + finalBoxWidth, top + finalBoxHeight); ctx.lineTo(left + sX*7, top + finalBoxHeight - v); ctx.lineTo(left + sX*6, top + finalBoxHeight + v);
+        ctx.lineTo(left + sX*5, top + finalBoxHeight - v); ctx.lineTo(left + sX*4, top + finalBoxHeight + v); ctx.lineTo(left + sX*3, top + finalBoxHeight - v); ctx.lineTo(left + sX*2, top + finalBoxHeight + v);
+        ctx.lineTo(left + sX*1, top + finalBoxHeight - v); ctx.lineTo(left, top + finalBoxHeight); ctx.lineTo(left + v, top + sY*4); ctx.lineTo(left - v, top + sY*3);
+        ctx.lineTo(left + v, top + sY*2); ctx.lineTo(left - v, top + sY*1); ctx.closePath(); ctx.fill();
 
         ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.strokeStyle = "rgba(92, 64, 51, 0.2)"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius * 1.6, 0, Math.PI * 2);
-        ctx.fillStyle = "#c2a478"; ctx.fill(); ctx.lineWidth = Math.max(1, fontSize * 0.05); ctx.strokeStyle = "#8b7152"; ctx.stroke();
+        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius * 1.6, 0, Math.PI * 2); ctx.fillStyle = "#c2a478"; ctx.fill(); ctx.lineWidth = Math.max(1, fontSize * 0.05); ctx.strokeStyle = "#8b7152"; ctx.stroke();
         
-        ctx.save(); ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); ctx.restore();
-        
-        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(1, fontSize * 0.1); ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); ctx.restore();
+        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2); ctx.lineWidth = Math.max(1, fontSize * 0.1); ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.stroke();
 
         drawHeart(ctx, holeX - fontSize * 1.3, holeY - fontSize * 0.3, fontSize * 0.35, -15);
         drawPaw(ctx, holeX - fontSize * 0.9, holeY + fontSize * 0.6, fontSize * 0.5, -20);
         drawPaw(ctx, holeX - fontSize * 0.2, holeY + fontSize * 0.9, fontSize * 0.4, 15);
 
-        let textStartX = left + (finalBoxWidth - fontSize * 1.2) / 2;
-        let textStartY = top + (finalBoxHeight - fontSize) / 2 + fontSize * 0.05; 
-        
-        ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#462e1b"; 
-        ctx.font = `bold ${fontSize}px ${fontStack}`; ctx.fillText(text, textStartX, textStartY);
+        let textStartX = left + (finalBoxWidth - fontSize * 1.2) / 2; let textStartY = top + (finalBoxHeight - fontSize) / 2 + fontSize * 0.05; 
+        ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#462e1b"; ctx.font = `bold ${fontSize}px ${fontStack}`; ctx.fillText(text, textStartX, textStartY);
         ctx.restore();
     }
 
-    // 🚀🚀 2. 極速批次同步到後台 (併發上傳 + 一次寫入) 🚀🚀
     async function syncAllToBackend(btn) {
         let validImages = imageFiles.filter(img => img.badges.length > 0);
         if (validImages.length === 0) return showToast("⚠️ 目前沒有含有代碼的相片可以同步！");
 
-        let originalBtnText = btn.innerText;
-        btn.innerText = "⏳ 批次高速同步中，請勿關閉網頁...";
-        btn.disabled = true; 
-        let originalIndex = currentImgIndex;
-        let batchData = [];
+        let originalBtnText = btn.innerText; btn.innerText = "⏳ 批次高速同步中，請勿關閉網頁..."; btn.disabled = true; 
+        let originalIndex = currentImgIndex; let batchData = [];
 
         try {
-            // 步驟一：非同步併發上傳圖片到 ImgBB
             let uploadPromises = [];
             for (let i = 0; i < validImages.length; i++) {
-                let imgObj = validImages[i];
-                let fileIndex = imageFiles.indexOf(imgObj);
-                switchImage(fileIndex);
-                await new Promise(r => setTimeout(r, 20)); // 給一點點時間重繪
-
-                // 稍微降低壓縮率以加快上傳速度 (不影響肉眼觀看)
+                let imgObj = validImages[i]; let fileIndex = imageFiles.indexOf(imgObj); switchImage(fileIndex);
+                await new Promise(r => setTimeout(r, 20)); 
                 let base64Image = canvas.toDataURL('image/jpeg', 0.7).split(',')[1]; 
-                let formData = new FormData();
-                formData.append("image", base64Image);
+                let formData = new FormData(); formData.append("image", base64Image);
                 
-                // 將上傳動作打包成 Promise，不在此使用 await 卡死迴圈
                 let p = fetch("https://api.imgbb.com/1/upload?key=" + IMGBB_API_KEY, { method: "POST", body: formData })
                     .then(res => res.json())
-                    .then(data => {
-                        return data.success ? { imgObj, url: data.data.url } : { imgObj, url: "" };
-                    }).catch(err => ({ imgObj, url: "" }));
-                
+                    .then(data => ({ imgObj, url: data.success ? data.data.url : "" })).catch(err => ({ imgObj, url: "" }));
                 uploadPromises.push(p);
             }
-
-            // 等待所有圖片「同時」上傳完畢 (大幅節省時間)
             let uploadResults = await Promise.all(uploadPromises);
 
-            // 步驟二：打包所有的標籤資料成一個 Array
             uploadResults.forEach(res => {
                 res.imgObj.badges.forEach(b => {
                     batchData.push({
                         productCode: b.code,
                         newPrice: b.twd,
-                        imgUrl: res.url
+                        imgUrl: res.url,
+                        colors: b.colors || "" // 🌟 這裡把我們選好的顏色傳給 GAS 後台！
                     });
                 });
             });
 
-            // 步驟三：向後台發送「唯一一次」的新版批次 API 請求
-            let gasRes = await fetch(GAS_URL, { 
-                method: "POST", 
-                body: JSON.stringify({ action: "batchSyncPriceFromTool", data: batchData }) 
-            });
-
+            let gasRes = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "batchSyncPriceFromTool", data: batchData }) });
             if (await gasRes.text() === "success") {
                 batchData.forEach(item => usedCodes.add(String(item.productCode).toUpperCase()));
-                showToast(`✅ 極速同步完成！共建檔 ${batchData.length} 筆商品。`);
-                refreshCodes(true);
-            } else {
-                showToast(`❌ 寫入資料庫失敗，請檢查網路。`);
-            }
-        } catch(e) {
-            console.error(e);
-            showToast(`❌ 同步發生錯誤！`);
-        } finally {
-            switchImage(originalIndex);
-            btn.innerText = originalBtnText;
-            btn.disabled = false;
-        }
+                showToast(`✅ 極速同步完成！共建檔 ${batchData.length} 筆商品。`); refreshCodes(true);
+            } else { showToast(`❌ 寫入資料庫失敗，請檢查網路。`); }
+        } catch(e) { console.error(e); showToast(`❌ 同步發生錯誤！`); } 
+        finally { switchImage(originalIndex); btn.innerText = originalBtnText; btn.disabled = false; }
     }
 
-    function undoLastBadge() { 
-        if (currentImgIndex !== -1 && imageFiles[currentImgIndex].badges.length > 0) { 
-            imageFiles[currentImgIndex].badges.pop(); 
-            redrawCanvas(); 
-            renderThumbnailStrip();
-        } 
-    }
+    function undoLastBadge() { if (currentImgIndex !== -1 && imageFiles[currentImgIndex].badges.length > 0) { imageFiles[currentImgIndex].badges.pop(); redrawCanvas(); renderThumbnailStrip(); } }
 </script>
 </body>
 </html>

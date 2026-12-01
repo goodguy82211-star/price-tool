@@ -59,6 +59,20 @@
         /* 觸控式標價面板樣式 */
         .color-tag { padding: 8px 16px; background: #eef3f8; border: 2px solid #c6d4e1; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; color: #4a5568; transition: 0.2s; user-select: none; white-space: nowrap; }
         .color-tag.active { background: #319795; color: white; border-color: #319795; box-shadow: 0 3px 8px rgba(49, 151, 149, 0.3); transform: scale(1.05); }
+        .batch-intro { background:#eef3f8; border:1px solid #c6d4e1; border-radius:12px; padding:12px; line-height:1.6; font-size:13px; margin-bottom:12px; }
+        .batch-mode-grid { display:grid; gap:7px; margin:12px 0; }
+        .batch-mode-grid label { display:flex; gap:9px; align-items:center; padding:10px; background:#f4f8fb; border:1px solid #c6d4e1; border-radius:9px; cursor:pointer; font-size:14px; }
+        .batch-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+        .batch-fields label { display:block; font-size:13px; font-weight:bold; }
+        .batch-fields input, .batch-variant { width:100%; box-sizing:border-box; padding:9px; margin-top:5px; border:1px solid #c6d4e1; border-radius:8px; font:inherit; }
+        .batch-photo-row { display:grid; grid-template-columns:auto 68px minmax(0,1fr); align-items:center; gap:9px; padding:9px 0; border-bottom:1px solid #e2e8f0; }
+        .batch-photo-row img { width:68px; height:68px; object-fit:contain; border-radius:7px; background:#eef3f8; }
+        .batch-photo-row input[type=checkbox] { width:19px; height:19px; accent-color:#319795; }
+        #batch-price-modal [hidden] { display:none !important; }
+        .batch-summary { margin:12px 0; padding:10px; border-radius:9px; background:#e6fffa; color:#285e61; font-size:14px; line-height:1.5; }
+        .batch-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+        .batch-row-actions button { border:1px solid #c6d4e1; background:white; color:#132c4d; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:bold; }
+        @media(max-width:480px){.batch-fields{grid-template-columns:1fr}.batch-photo-row{grid-template-columns:auto 58px minmax(0,1fr)}.batch-photo-row img{width:58px;height:58px}}
     </style>
 </head>
 <body>
@@ -95,6 +109,28 @@
     </div>
 </div>
 
+<!-- 批次同價設定：同一商品多照、不同款式、獨立同價 -->
+<div id="batch-price-modal" class="modal-overlay" style="z-index:10001;">
+  <div class="modal-content" style="width:540px; box-sizing:border-box;">
+    <span class="close-modal-btn" onclick="closeBatchPrice()">×</span>
+    <h3 id="batch-heading" style="margin:0 0 12px;">⚡ 多張照片・一次標價</h3>
+    <div class="batch-intro">每組選 2～4 張，只輸入一次日幣。共用商品會合成一張後台商品圖、只同步一筆商品；每張標價圖仍可單獨分享。不同商品可選擇各自代碼。</div>
+    <div class="batch-mode-grid">
+      <label><input type="radio" name="batch-mode" value="variants" checked onchange="refreshBatchPreview()"> 同商品・不同款式（男生／女生等）</label>
+      <label><input type="radio" name="batch-mode" value="same" onchange="refreshBatchPreview()"> 同商品・多張照片（正面／背面等）</label>
+      <label><input type="radio" name="batch-mode" value="separate" onchange="refreshBatchPreview()"> 不同商品・相同價格（各自代碼）</label>
+    </div>
+    <div class="batch-fields">
+      <label>日幣價格 *<input id="batch-jpy" type="number" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
+      <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="7" placeholder="留白自動產生" oninput="refreshBatchPreview()"></label>
+      <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，僅供 LINE 文案）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
+    </div>
+    <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男生／女生</button></div>
+    <div id="batch-photo-list"></div>
+    <div class="batch-summary" id="batch-summary" aria-live="polite"></div>
+    <div class="controls" style="margin:0;"><button class="btn btn-secondary" onclick="closeBatchPrice()">取消</button><button class="btn btn-success" onclick="applyBatchPrice()">✅ 套用批次標價</button></div>
+  </div>
+</div>
 <!-- 其他 Modal 視窗 (圖片匯出、文案匯出、設定) -->
 <div id="image-export-modal" class="modal-overlay">
     <div class="modal-content" style="text-align: center;">
@@ -143,10 +179,12 @@
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
         <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿</button>
+        <button class="btn btn-success" onclick="openBatchPrice()">⚡ 多張照片・一次標價</button>
         <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
         <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
         <button class="btn btn-warning" onclick="copyCurrentImageToClipboard()">✂️ 複製當前圖片</button>
-        <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存 4 張圖</button>
+        <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存標價圖</button>
+        <button class="btn btn-dark" onclick="exportCurrentGroup()">🖼️ 複製共用商品合併圖</button>
         <button class="btn btn-danger" onclick="undoLastBadge()">↩️ 復原標籤</button>
     </div>
     
@@ -182,6 +220,10 @@
     
     let imageFiles = []; 
     let currentImgIndex = -1;
+    let batchEditingGroup = null;
+    let batchSerial = 0;
+    let batchBusy = false;
+    let loadingPhotos = false;
     let siteSettings = {}; 
     let usedCodes = new Set();
     
@@ -199,7 +241,7 @@
     // === 觸控式面板控制邏輯 ===
     let pendingBadge = null;
     let pendingBadgeCallback = null;
-    const commonColors = ["紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其"];
+    const commonColors = ["紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生"];
     
     window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('quick-colors').innerHTML = commonColors.map(c => `<span class="color-tag" onclick="toggleColor('${c}', this)">${c}</span>`).join('');
@@ -225,7 +267,7 @@
     }
 
     function openBadgeModal(x, y, autoCode, cw, ch, existingData, callback) {
-        pendingBadge = { x, y, autoCode, cw, ch };
+        pendingBadge = { x, y, autoCode, cw, ch, existingData };
         pendingBadgeCallback = callback;
         
         document.getElementById('modal-autocode-text').innerText = autoCode;
@@ -249,7 +291,9 @@
         if (!jpy || jpy <= 0) return alert("⚠️ 請輸入有效的日幣金額！");
         let customCode = document.getElementById('modal-code').value.trim().toUpperCase();
         let code = customCode || pendingBadge.autoCode;
-        let colors = document.getElementById('modal-colors').value.trim();
+        let colors = normalizedSpecs(document.getElementById('modal-colors').value).join(',');
+        if(!validOrderCode(code))return alert('商品代碼須為 1–3 個英文字母加 1–4 位數字，例如 A001。');
+        if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===code&&b!==pendingBadge.existingData)))return alert('這個代碼已用於其他標籤。多張共用請使用批次同價功能。');
         
         document.getElementById('badge-input-modal').style.display = 'none';
         if (pendingBadgeCallback) {
@@ -257,6 +301,140 @@
         }
     }
 
+    function normalizedSpecs(value) {
+        return [...new Set(String(value || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean))];
+    }
+    function validOrderCode(code) { return /^[A-Z]{1,3}\d{1,4}$/.test(code); }
+    function nextCodeFrom(occupied) {
+        for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (let n=1;n<=999;n++) {
+            const code=l+String(n).padStart(3,'0');
+            if(!occupied.has(code)) { occupied.add(code); return code; }
+        }
+        throw new Error('商品代碼已用完，請自訂代碼');
+    }
+    function occupiedCodes(excludeGroup) {
+        const used=new Set(usedCodes);
+        imageFiles.forEach(im=>im.badges.forEach(b=>{ if(!excludeGroup || b.groupId!==excludeGroup) used.add(String(b.code).toUpperCase()); }));
+        return used;
+    }
+    function groupMembers(groupId) {
+        const members=[];
+        imageFiles.forEach((im,index)=>im.badges.forEach(b=>{if(b.groupId===groupId) members.push({im,index,b});}));
+        return members;
+    }
+    function batchMode() { return document.querySelector('input[name="batch-mode"]:checked').value; }
+    function openBatchPrice(groupId=null) {
+        if(batchBusy || loadingPhotos) return showToast('請先完成目前的圖片處理');
+        if(!imageFiles.length) return alert('請先上傳至少兩張照片！');
+        batchEditingGroup=groupId;
+        const members=groupId ? groupMembers(groupId):[];
+        if(groupId && !members.length) return;
+        const existing=members[0]?.b;
+        const eligible=imageFiles.map((im,index)=>({im,index})).filter(({im})=>groupId?im.badges.some(b=>b.groupId===groupId):!im.badges.length);
+        if(eligible.length<2) return alert('批次同價需要至少兩張尚未標價的照片。已標價照片請先復原標籤；共用商品可雙擊標籤編輯。');
+        document.getElementById('batch-heading').textContent=groupId?'✏️ 編輯共用商品':'⚡ 多張照片・一次標價';
+        document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value===(existing?.groupMode||'variants');el.disabled=!!groupId;});
+        document.getElementById('batch-jpy').value=existing?.jpy||'';
+        document.getElementById('batch-code').value=existing?.code||'';
+        document.getElementById('batch-title').value=existing?.title||'';
+        const list=document.getElementById('batch-photo-list');list.replaceChildren();
+        eligible.forEach(({im,index})=>{
+            const row=document.createElement('div');row.className='batch-photo-row';row.dataset.index=index;
+            const check=document.createElement('input');check.type='checkbox';check.checked=true;check.disabled=!!groupId;check.setAttribute('aria-label','選取照片 '+(index+1));check.onchange=refreshBatchPreview;
+            const img=document.createElement('img');img.src=im.fileDataUrl;img.alt='照片 '+(index+1);
+            const body=document.createElement('div');const name=document.createElement('b');name.textContent='照片 '+(index+1);body.append(name);
+            const input=document.createElement('input');input.className='batch-variant';input.placeholder='款式，例如 男生';input.maxLength=40;input.value=im.badges.find(b=>b.groupId===groupId)?.variant||'';input.setAttribute('aria-label','照片 '+(index+1)+' 款式');body.append(input);
+            row.append(check,img,body);list.append(row);
+        });
+        document.getElementById('batch-price-modal').style.display='flex';refreshBatchPreview();
+    }
+    function closeBatchPrice(){document.getElementById('batch-price-modal').style.display='none';batchEditingGroup=null;}
+    function selectedBatchRows(){return [...document.querySelectorAll('#batch-photo-list .batch-photo-row')].filter(r=>r.querySelector('input[type=checkbox]').checked);}
+    function selectBatchPhotos(on){if(batchEditingGroup)return;document.querySelectorAll('#batch-photo-list input[type=checkbox]').forEach(el=>el.checked=on);refreshBatchPreview();}
+    function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows[0].querySelector('.batch-variant').value='男生';rows[1].querySelector('.batch-variant').value='女生';}
+    function refreshBatchPreview(){
+        const mode=batchMode(), n=selectedBatchRows().length, jpy=Number(document.getElementById('batch-jpy').value);
+        document.querySelectorAll('.batch-variant').forEach(el=>el.hidden=mode!=='variants');
+        document.getElementById('batch-gender-btn').hidden=mode!=='variants';
+        document.getElementById('batch-code-label').hidden=mode==='separate';
+        document.getElementById('batch-title-label').hidden=mode==='separate';
+        document.getElementById('batch-summary').textContent=`已選 ${n} 張｜${jpy>0?'每件 NT$ '+calculateTWD(jpy):'請輸入日幣'}｜後台預計 ${mode==='separate'?n:(n?1:0)} 筆商品。`;
+    }
+    function applyBatchPrice(){
+        const mode=batchMode(), rows=selectedBatchRows(), jpy=Number(document.getElementById('batch-jpy').value);
+        if(rows.length<2||rows.length>4)return alert('每組請選擇 2～4 張照片，其他照片可分組處理。');
+        if(!Number.isSafeInteger(jpy)||jpy<=0)return alert('請輸入有效的整數日幣金額');
+        const chosen=rows.map(r=>({index:Number(r.dataset.index),variant:mode==='variants'?r.querySelector('.batch-variant').value.trim():''}));
+        if(mode==='variants'&&chosen.some(x=>!x.variant||/[,，、\r\n]/.test(x.variant)))return alert('每張照片請填寫一個款式，不可包含逗號或換行。');
+        const specs=[...new Set(chosen.map(x=>x.variant).filter(Boolean))];
+        if(mode==='variants'&&specs.length<2)return alert('請填寫至少兩種款式；同款多張照片請選第二種模式。');
+        const oldGroup=batchEditingGroup;
+        if(chosen.some(x=>!imageFiles[x.index]||imageFiles[x.index].badges.some(b=>!oldGroup||b.groupId!==oldGroup)))return alert('照片已變更，請重新開啟批次設定。');
+        const title=document.getElementById('batch-title').value.trim();
+        const occupied=occupiedCodes(oldGroup);
+        let sharedCode=document.getElementById('batch-code').value.trim().toUpperCase();
+        if(mode!=='separate'&&sharedCode){
+            if(!validOrderCode(sharedCode))return alert('商品代碼須為 1–3 個英文字母加 1–4 位數字，例如 A001。');
+            if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===sharedCode&&(!oldGroup||b.groupId!==oldGroup))))return alert('這個代碼已被其他照片商品使用，請改用新代碼。');
+            const previous=oldGroup&&groupMembers(oldGroup)[0]?.b.code;
+            if(usedCodes.has(sharedCode)&&sharedCode!==previous&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
+        }
+        const groupId=mode==='separate'?null:(oldGroup||'group-'+Date.now()+'-'+(++batchSerial));
+        try {
+            if(mode!=='separate'&&!sharedCode)sharedCode=nextCodeFrom(occupied);
+            // 先算完所有代碼再修改照片，避免半途失敗。
+            const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied):sharedCode}));
+            prepared.forEach(x=>{
+                const im=imageFiles[x.index], previous=oldGroup?im.badges.find(b=>b.groupId===oldGroup):null;
+                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):'',title:mode==='separate'?'':title,variant:x.variant,groupId,groupMode:groupId?mode:null};
+                if(previous)Object.assign(previous,badge);else im.badges.push(badge);
+            });
+            closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);
+        }catch(e){alert(e.message);}
+    }
+    // 每個代碼只輸出一次；只容許明確共用群組使用相同代碼。
+    function collectProductEntries(){
+        const byCode=new Map();
+        imageFiles.forEach((im,index)=>im.badges.forEach(b=>{
+            const code=String(b.code||'').trim().toUpperCase();
+            if(!validOrderCode(code))throw new Error('商品代碼 '+code+' 無法被現有 LINE 喊單系統辨識');
+            const entry=byCode.get(code);
+            if(!entry)byCode.set(code,{code,b,members:[{im,index,b}],groupId:b.groupId||null});
+            else if(!b.groupId||entry.groupId!==b.groupId||entry.b.twd!==b.twd||entry.b.colors!==b.colors)throw new Error('代碼 '+code+' 重複或資料不一致，請修正標籤或使用共用商品模式。');
+            else entry.members.push({im,index,b});
+        }));
+        return [...byCode.values()];
+    }
+    function makeOrderUrl(oaId,msg){return 'https://line.me/R/oaMessage/'+encodeURIComponent(oaId)+'/?'+encodeURIComponent(msg);}
+    function buildLineCopy(oaId,greeting,entries){
+        let text=greeting?greeting+'\n\n':'';
+        entries.forEach(({b,code,groupId})=>{
+            const specs=normalizedSpecs(b.colors);
+            if(groupId){
+                text+=`━━━━━━━━━━━━\n🛍️ ${b.title||code}\n商品代碼：${code}\n💰 售價：NT$${b.twd}\n`;
+                if(specs.length){text+='\n📍 點選款式直接下單（送出訊息即喊單）👇\n';specs.forEach(spec=>{text+=`\n▪ ${spec}\n${makeOrderUrl(oaId,`${code} +1 ${spec}`)}\n`;});}
+                else text+=`👉 點擊自動+1：${makeOrderUrl(oaId,`${code} +1`)}\n`;
+                text+='━━━━━━━━━━━━\n\n';
+            }else if(specs.length){text+=`🏷️ ${code}  NT$${b.twd} (多款挑色)\n👉 點此開啟自動選單: ${makeOrderUrl(oaId,`查看 ${code} 款式`)}\n\n`;}
+            else text+=`🏷️ ${code}  NT$${b.twd}\n👉 點擊自動+1: ${makeOrderUrl(oaId,`${code} +1`)}\n\n`;
+        });return text;
+    }
+    function renderGroupComposite(members){
+        const n=members.length, cols=n===2?2:Math.min(3,Math.ceil(Math.sqrt(n))), rows=Math.ceil(n/cols), cell=Math.floor(1500/cols), caption=66;
+        const out=document.createElement('canvas');out.width=cols*cell;out.height=rows*(cell+caption)+72;
+        const c=out.getContext('2d');c.fillStyle='#fff9f5';c.fillRect(0,0,out.width,out.height);c.fillStyle='#6b5960';c.font='bold 38px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(members[0].b.code+'  NT$'+members[0].b.twd,out.width/2,36,out.width-24);
+        members.forEach(({im,b},i)=>{
+            const x=(i%cols)*cell,y=72+Math.floor(i/cols)*(cell+caption),pic=im.imgElement,scale=Math.min((cell-12)/pic.width,(cell-12)/pic.height),w=pic.width*scale,h=pic.height*scale;
+            c.drawImage(pic,x+(cell-w)/2,y+(cell-h)/2,w,h);c.fillStyle='#6b5960';c.font='bold 30px sans-serif';c.fillText(b.variant||('照片 '+(i+1)),x+cell/2,y+cell+caption/2,cell-20);
+        });return out;
+    }
+    async function exportCurrentGroup(){
+        if(currentImgIndex<0)return alert('請先選擇照片');
+        const b=imageFiles[currentImgIndex].badges.find(b=>b.groupId);if(!b)return alert('此照片不屬於共用商品，請先批次標價。');
+        const out=renderGroupComposite(groupMembers(b.groupId));
+        try{if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error();await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((resolve,reject)=>out.toBlob(v=>v?resolve(v):reject(Error()),'image/png'))})]);showToast('✅ 合併商品圖已複製');}
+        catch(e){document.getElementById('export-image-result').src=out.toDataURL('image/jpeg',0.9);document.getElementById('image-export-modal').style.display='flex';}
+    }
     function showToast(msg) {
         let toast = document.getElementById('toast');
         if (!toast) return;
@@ -349,53 +527,24 @@
         return Math.ceil((val * rate) / 10) * 10;
     }
 
-    document.getElementById('image-loader').addEventListener('change', function(e) {
-        let files = Array.from(e.target.files);
-        if(files.length === 0) return;
-        if (files.length > 4) { alert("⚠️ 一次最多只能處理 4 張照片喔！"); files = files.slice(0, 4); }
-        
-        showToast("⏳ 正在載入圖片，請稍候...");
-        let loadedCount = 0;
-        
-        function checkDone() {
-            loadedCount++;
-            if(loadedCount === files.length) {
-                renderThumbnailStrip();
-                if (currentImgIndex === -1) switchImage(imageFiles.length - files.length); 
-                showToast(`✅ 成功載入 ${files.length} 張圖片`);
-                document.getElementById('image-loader').value = ''; 
-            }
-        }
-
-        files.forEach(file => {
-            let reader = new FileReader();
-            reader.onload = function(event) { 
-                let imgObj = new Image();
-                imgObj.onload = function() {
-                    const MAX_SIZE = 1200; 
-                    let w = imgObj.width; let h = imgObj.height;
-                    if (w > MAX_SIZE || h > MAX_SIZE) {
-                        let ratio = Math.min(MAX_SIZE / w, MAX_SIZE / h);
-                        w = Math.round(w * ratio); h = Math.round(h * ratio);
-                    }
-                    let tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = w; tempCanvas.height = h;
-                    tempCanvas.getContext('2d').drawImage(imgObj, 0, 0, w, h);
-                    let optimizedDataUrl = tempCanvas.toDataURL('image/jpeg', 0.85);
-                    let finalImgObj = new Image();
-                    finalImgObj.onload = function() {
-                        imageFiles.push({ fileDataUrl: optimizedDataUrl, imgElement: finalImgObj, badges: [] });
-                        checkDone();
-                    };
-                    finalImgObj.src = optimizedDataUrl;
-                };
-                imgObj.src = event.target.result; 
-            };
-            reader.readAsDataURL(file);
+    function loadLocalPhoto(file) {
+        return new Promise((resolve,reject)=>{
+            const reader=new FileReader();reader.onerror=()=>reject(new Error('讀取失敗'));
+            reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('圖片格式不支援'));img.onload=()=>{
+                try{const ratio=Math.min(1,1200/img.width,1200/img.height),tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(img.width*ratio));tmp.height=Math.max(1,Math.round(img.height*ratio));tmp.getContext('2d').drawImage(img,0,0,tmp.width,tmp.height);const url=tmp.toDataURL('image/jpeg',0.85),final=new Image();final.onerror=()=>reject(Error('圖片轉換失敗'));final.onload=()=>resolve({fileDataUrl:url,imgElement:final,badges:[]});final.src=url;}catch(e){reject(e);}
+            };img.src=reader.result;};reader.readAsDataURL(file);
         });
+    }
+    document.getElementById('image-loader').addEventListener('change',async function(e){
+        let files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+        if(loadingPhotos||batchBusy)return alert('請先完成目前的圖片處理');
+        if(files.length>4){alert('⚠️ 一次最多選取 4 張照片，將載入前 4 張');files=files.slice(0,4);}
+        loadingPhotos=true;showToast('⏳ 正在載入圖片');
+        try{const results=await Promise.allSettled(files.map(loadLocalPhoto));const good=results.filter(r=>r.status==='fulfilled').map(r=>r.value);const start=imageFiles.length;imageFiles.push(...good);renderThumbnailStrip();if(good.length&&currentImgIndex===-1)switchImage(start);showToast(`✅ 載入 ${good.length} 張${good.length!==files.length?'，部分照片讀取失敗':''}`);}finally{loadingPhotos=false;}
     });
 
     document.addEventListener('paste', function(e) {
+        if(loadingPhotos || batchBusy || document.querySelector('.modal-overlay[style*="flex"]')) return;
         let items = e.clipboardData.items;
         for (let item of items) {
             if (item.type.indexOf('image') !== -1) {
@@ -436,8 +585,9 @@
         imageFiles.forEach((obj, idx) => {
             let activeClass = (idx === currentImgIndex) ? 'active' : '';
             let hasBadgesClass = (obj.badges.length > 0) ? 'has-badges' : '';
+            let groupMark=obj.badges.some(b=>b.groupId)?'<span style="position:absolute;bottom:3px;left:3px;background:#319795;color:white;border-radius:4px;padding:2px 4px;font-size:10px;">共用</span>':'';
             html += `<div class="thumbnail-wrap ${activeClass} ${hasBadgesClass}" onclick="switchImage(${idx})">
-                    <img src="${obj.fileDataUrl}"><div class="badge-count">${obj.badges.length}</div></div>`;
+                    <img src="${obj.fileDataUrl}">${groupMark}<div class="badge-count">${obj.badges.length}</div></div>`;
         });
         strip.innerHTML = html;
     }
@@ -489,36 +639,15 @@
 
     // === LINE 推播文案產生 (支援顏色互動判斷) ===
     function generateLineCopy() {
-        let oaId = document.getElementById('line-oa-id').value.trim();
-        if (!oaId) { toggleSettings(); return alert("⚠️ 請先在設定面板中輸入您的 LINE 官方帳號 ID"); }
-        if (!oaId.startsWith('@')) oaId = '@' + oaId; 
-
-        let greetingText = document.getElementById('promo-text').value.trim();
-        let finalText = greetingText ? greetingText + "\n\n" : "";
-        let totalItems = 0;
-
-        imageFiles.forEach(imgObj => {
-            if (imgObj.badges.length > 0) {
-                imgObj.badges.forEach(b => {
-                    let hasColors = (b.colors && b.colors.trim() !== "");
-                    let rawMsg = hasColors ? `查看 ${b.code} 款式` : `${b.code} +1`;
-                    let encodedMsg = encodeURIComponent(rawMsg);
-                    let url = `https://line.me/R/oaMessage/${oaId}/?${encodedMsg}`;
-                    
-                    if (hasColors) {
-                        finalText += `🏷️ ${b.code}  NT$${b.twd} (多款挑色)\n👉 點此開啟自動選單: ${url}\n\n`;
-                    } else {
-                        finalText += `🏷️ ${b.code}  NT$${b.twd}\n👉 點擊自動+1: ${url}\n\n`;
-                    }
-                    totalItems++;
-                });
-            }
-        });
-
-        if (totalItems === 0) return alert("⚠️ 目前尚未為任何圖片打上標籤代碼！");
-        document.getElementById('final-copy-text').value = finalText;
-        document.getElementById('text-export-modal').style.display = 'flex';
-        navigator.clipboard.writeText(finalText).then(() => showToast("✅ 文案已成功複製！可以去 LINE 貼上了")).catch(err => document.getElementById('final-copy-text').select());
+        let oaId=document.getElementById('line-oa-id').value.trim();
+        if(!oaId){toggleSettings();return alert('⚠️ 請先在設定面板中輸入您的 LINE 官方帳號 ID');}
+        if(!oaId.startsWith('@'))oaId='@'+oaId;
+        try{
+            const entries=collectProductEntries();if(!entries.length)return alert('⚠️ 目前尚未為任何圖片打上標籤代碼！');
+            const text=buildLineCopy(oaId,document.getElementById('promo-text').value.trim(),entries);
+            const field=document.getElementById('final-copy-text');field.value=text;document.getElementById('text-export-modal').style.display='flex';
+            if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>showToast('✅ 文案已成功複製！')).catch(()=>field.select());else field.select();
+        }catch(e){alert(e.message);}
     }
 
     function getPointerPos(e) {
@@ -531,7 +660,7 @@
 
     function getBadgeHitbox(b) {
         let displayCode = b.code ? b.code : "UNKNOWN";
-        let text = `${displayCode} NT$${b.twd}`;
+        let text = `${displayCode}${b.variant ? " "+b.variant : ""} NT$${b.twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
         ctx.font = `bold ${fontSize}px sans-serif`;
@@ -542,12 +671,13 @@
 
     // 觸控雙擊修改
     function triggerDoubleTap(pos) {
-        if (currentImgIndex === -1) return false;
+        if (currentImgIndex === -1 || batchBusy || document.getElementById('batch-price-modal').style.display==='flex') return false;
         let badges = imageFiles[currentImgIndex].badges;
         for (let i = badges.length - 1; i >= 0; i--) {
             let box = getBadgeHitbox(badges[i]);
             if (pos.x >= box.left && pos.x <= box.right && pos.y >= box.top && pos.y <= box.bottom) {
                 let b = badges[i];
+                if(b.groupId){openBatchPrice(b.groupId);return true;}
                 openBadgeModal(b.x, b.y, b.code, b.cw, b.ch, b, (code, jpy, colors) => {
                     b.code = code; b.jpy = jpy; b.twd = calculateTWD(jpy); b.colors = colors;
                     redrawCanvas();
@@ -559,7 +689,7 @@
     }
 
     function handlePointerDown(e) {
-        if (currentImgIndex === -1) return;
+        if (currentImgIndex === -1 || batchBusy) return;
         let currentTime = new Date().getTime(); let tapLength = currentTime - lastTapTime;
         const pos = getPointerPos(e);
         if (tapLength < 300 && tapLength > 0) { if (triggerDoubleTap(pos)) { e.preventDefault(); return; } }
@@ -572,6 +702,7 @@
                 isDragging = true; dragTargetIndex = i; dragOffsetX = pos.x - badges[i].x; dragOffsetY = pos.y - badges[i].y; return;
             }
         }
+        if(imageFiles[currentImgIndex].badges.some(b=>b.groupId)){isClick=false;return;}
         if (currentMode === 'cover') { isDrawingBox = true; boxCurrentX = pos.x; boxCurrentY = pos.y; }
     }
 
@@ -594,7 +725,7 @@
 
     // 觸控點擊與畫框結束 (喚出面板)
     function handlePointerUp(e) {
-        if (currentImgIndex === -1) return;
+        if (currentImgIndex === -1 || batchBusy || document.getElementById('batch-price-modal').style.display==='flex' || document.getElementById('badge-input-modal').style.display==='flex') {isDragging=false;dragTargetIndex=-1;isDrawingBox=false;return;}
         if (isDragging) { isDragging = false; dragTargetIndex = -1; } 
         else if (isDrawingBox) {
             isDrawingBox = false;
@@ -628,7 +759,7 @@
         if (currentImgIndex === -1) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height); 
         ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); 
-        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch); });
+        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant); });
     }
 
     function drawHeart(ctx, x, y, size, rotationDeg = 0) {
@@ -644,9 +775,9 @@
         ctx.beginPath(); ctx.ellipse(75, 45, 10, 14, Math.PI/6, 0, Math.PI*2); ctx.fill(); ctx.restore();
     }
 
-    function drawPriceBadge(x, y, code, jpy, twd, cw = 0, ch = 0) {
+    function drawPriceBadge(x, y, code, jpy, twd, cw = 0, ch = 0, variant = "") {
         ctx.save();
-        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode} NT$${twd}`;
+        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode}${variant ? " "+variant : ""} NT$${twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
         let fontStack = "'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', 'Marker Felt', sans-serif";
@@ -690,48 +821,44 @@
     }
 
     async function syncAllToBackend(btn) {
-        let validImages = imageFiles.filter(img => img.badges.length > 0);
-        if (validImages.length === 0) return showToast("⚠️ 目前沒有含有代碼的相片可以同步！");
-
-        let originalBtnText = btn.innerText; btn.innerText = "⏳ 批次高速同步中，請勿關閉網頁..."; btn.disabled = true; 
-        let originalIndex = currentImgIndex; let batchData = [];
-
-        try {
-            let uploadPromises = [];
-            for (let i = 0; i < validImages.length; i++) {
-                let imgObj = validImages[i]; let fileIndex = imageFiles.indexOf(imgObj); switchImage(fileIndex);
-                await new Promise(r => setTimeout(r, 20)); 
-                let base64Image = canvas.toDataURL('image/jpeg', 0.7).split(',')[1]; 
-                let formData = new FormData(); formData.append("image", base64Image);
-                
-                let p = fetch("https://api.imgbb.com/1/upload?key=" + IMGBB_API_KEY, { method: "POST", body: formData })
-                    .then(res => res.json())
-                    .then(data => ({ imgObj, url: data.success ? data.data.url : "" })).catch(err => ({ imgObj, url: "" }));
-                uploadPromises.push(p);
-            }
-            let uploadResults = await Promise.all(uploadPromises);
-
-            uploadResults.forEach(res => {
-                res.imgObj.badges.forEach(b => {
-                    batchData.push({
-                        productCode: b.code,
-                        newPrice: b.twd,
-                        imgUrl: res.url,
-                        colors: b.colors || "" // 🌟 這裡把我們選好的顏色傳給 GAS 後台！
-                    });
-                });
+        if(batchBusy||loadingPhotos)return showToast('請先完成目前的圖片處理');
+        let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
+        if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
+        const originalText=btn.innerText,originalIndex=currentImgIndex;btn.disabled=true;btn.innerText='⏳ 批次同步中...';batchBusy=true;
+        try{
+            const tasks=new Map();
+            entries.forEach(entry=>{
+                const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
+                if(!tasks.has(key)){
+                    let data;
+                    if(entry.groupId)data=renderGroupComposite(entry.members).toDataURL('image/jpeg',0.85);
+                    else{switchImage(entry.members[0].index);data=canvas.toDataURL('image/jpeg',0.7);}
+                    tasks.set(key,{data:data.split(',')[1],entries:[]});
+                }
+                // 凍結同步資料，不在上傳完後重新讀取可變動的畫面。
+                tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||''});
             });
-
-            let gasRes = await fetch(GAS_URL, { method: "POST", body: JSON.stringify({ action: "batchSyncPriceFromTool", data: batchData }) });
-            if (await gasRes.text() === "success") {
-                batchData.forEach(item => usedCodes.add(String(item.productCode).toUpperCase()));
-                showToast(`✅ 極速同步完成！共建檔 ${batchData.length} 筆商品。`); refreshCodes(true);
-            } else { showToast(`❌ 寫入資料庫失敗，請檢查網路。`); }
-        } catch(e) { console.error(e); showToast(`❌ 同步發生錯誤！`); } 
-        finally { switchImage(originalIndex); btn.innerText = originalBtnText; btn.disabled = false; }
+            switchImage(originalIndex);
+            const results=await Promise.all([...tasks.values()].map(async task=>{
+                const form=new FormData();form.append('image',task.data);
+                const res=await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_API_KEY,{method:'POST',body:form});const json=await res.json();
+                if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗，未送出商品資料，請重試。');
+                return task.entries.map(e=>({...e,imgUrl:json.data.url}));
+            }));
+            const batchData=results.flat();
+            const gasRes=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})});
+            if(!gasRes.ok||(await gasRes.text()).trim()!=='success')throw new Error('後台未確認成功，請先核對商品列表再重試。');
+            batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));showToast(`✅ 同步完成！共建檔 ${batchData.length} 筆商品。`);refreshCodes(true);
+        }catch(e){console.error(e);alert('❌ '+(e.message||'同步失敗，請先核對後台資料'));}
+        finally{batchBusy=false;btn.innerText=originalText;btn.disabled=false;}
     }
-
-    function undoLastBadge() { if (currentImgIndex !== -1 && imageFiles[currentImgIndex].badges.length > 0) { imageFiles[currentImgIndex].badges.pop(); redrawCanvas(); renderThumbnailStrip(); } }
+    function undoLastBadge(){
+        if(batchBusy)return showToast('正在同步，請稍後');
+        if(currentImgIndex===-1)return;
+        const im=imageFiles[currentImgIndex],b=im.badges[im.badges.length-1];if(!b)return;
+        if(b.groupId){if(!confirm('此為共用商品，復原會移除本組所有照片的標籤（不刪除已同步的後台商品）。確定？'))return;imageFiles.forEach(img=>img.badges=img.badges.filter(x=>x.groupId!==b.groupId));}
+        else im.badges.pop();redrawCanvas();renderThumbnailStrip();
+    }
 </script>
 </body>
 </html>

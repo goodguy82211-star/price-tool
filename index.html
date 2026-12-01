@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (互動選單進化版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v22.9 單張至十張批次版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -124,7 +124,7 @@
   <div class="modal-content" style="width:540px; box-sizing:border-box;">
     <span class="close-modal-btn" onclick="closeBatchPrice()">×</span>
     <h3 id="batch-heading" style="margin:0 0 12px;">⚡ 多張照片・一次標價</h3>
-    <div class="batch-intro">同商品不同款式可選 1～4 張，單張也可複選多款。其他模式選 2～4 張。只輸入一次日幣；共用商品只同步一筆，不同商品各自建檔。</div>
+    <div class="batch-intro">三種模式皆可選 1～10 張，單張照片也可複選多款。只輸入一次日幣；共用商品只同步一筆，不同商品各自建檔。</div>
     <div class="batch-mode-grid">
       <label><input type="radio" name="batch-mode" value="variants" checked onchange="refreshBatchPreview()"> 同商品・不同款式（單張多款／多張皆可）</label>
       <label><input type="radio" name="batch-mode" value="same" onchange="refreshBatchPreview()"> 同商品・多張照片（正面／背面等）</label>
@@ -179,7 +179,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (快速選項版)
+        ⚡ 連線標價與推播工具 (v22.9)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -188,7 +188,7 @@
 
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
-        <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿</button>
+        <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿（最多 10 張）</button>
         <button class="btn btn-success" onclick="openBatchPrice()">⚡ 多張照片・一次標價</button>
         <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
         <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
@@ -205,6 +205,7 @@
         <button class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
     </div>
 
+    <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
     <div class="thumbnail-strip" id="thumbnail-strip">
         <p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>
     </div>
@@ -229,6 +230,7 @@
     const canvas = document.getElementById('photo-canvas');
     const ctx = canvas.getContext('2d');
     
+    const MAX_PHOTOS = 10;
     let imageFiles = []; 
     let currentImgIndex = -1;
     let batchEditingGroup = null;
@@ -401,14 +403,14 @@
     }
     function applyBatchPrice(){
         const mode=batchMode(), rows=selectedBatchRows(), jpy=Number(document.getElementById('batch-jpy').value);
-        if(rows.length<(mode==='variants'?1:2)||rows.length>4)return alert('不同款式可選 1～4 張；其他模式請選 2～4 張。');
+        if(rows.length<1||rows.length>MAX_PHOTOS)return alert(`請選擇 1～${MAX_PHOTOS} 張照片。`);
         if(!Number.isSafeInteger(jpy)||jpy<=0)return alert('請輸入有效的整數日幣金額');
         const chosen=rows.map(r=>{const title=mode==='separate'?r.querySelector('.batch-name').value.trim():'';let variant=mode!=='same'?normalizedSpecs(r.querySelector('.batch-variant').value).join(','):'';if(mode==='separate'&&!variant&&title&&Array.from(title).length<=40&&!/[,，、\r\n]/.test(title))variant=title;return {index:Number(r.dataset.index),variant,title};});
         if(chosen.some(x=>!validSpecs(x.variant)))return alert('每個商品最多 30 種款式，每種最多 40 字，不可換行。');
         if(mode==='variants'&&chosen.some(x=>!x.variant))return alert('每張選取的照片至少選一種款式。');
         const specs=[...new Set(chosen.flatMap(x=>normalizedSpecs(x.variant)))];
         if(mode==='variants'&&specs.length>30)return alert('共用商品最多 30 種款式。');
-        if(mode==='variants'&&specs.length<2)return alert('請填寫至少兩種款式；同款多張照片請選第二種模式。');
+        // 單張或多張照片均可使用；款式模式仍要求每張至少設定一種款式。
         const oldGroup=batchEditingGroup;
         if(chosen.some(x=>!imageFiles[x.index]||imageFiles[x.index].badges.some(b=>!oldGroup||b.groupId!==oldGroup)))return alert('照片已變更，請重新開啟批次設定。');
         const title=document.getElementById('batch-title').value.trim();
@@ -583,9 +585,18 @@
     document.getElementById('image-loader').addEventListener('change',async function(e){
         let files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
         if(loadingPhotos||batchBusy||exportingPhotos)return alert('請先完成目前的圖片處理');
-        if(files.length>4){alert('⚠️ 一次最多選取 4 張照片，將載入前 4 張');files=files.slice(0,4);}
+        const available=MAX_PHOTOS-imageFiles.length;
+        if(available<=0)return alert(`目前已達 ${MAX_PHOTOS} 張上限，請先清空照片再開始下一批。`);
+        if(files.length>available){alert(`目前還可匯入 ${available} 張，將載入本次選取的前 ${available} 張。`);files=files.slice(0,available);}
         loadingPhotos=true;showToast('⏳ 正在載入圖片');
-        try{const results=await Promise.allSettled(files.map(loadLocalPhoto));const good=results.filter(r=>r.status==='fulfilled').map(r=>r.value);const start=imageFiles.length;imageFiles.push(...good);renderThumbnailStrip();if(good.length&&currentImgIndex===-1)switchImage(start);showToast(`✅ 載入 ${good.length} 張${good.length!==files.length?'，部分照片讀取失敗':''}`);}finally{loadingPhotos=false;}
+        try{
+            // 限制本機同時解碼數，避免手機一次解碼十張高畫質原圖而耗盡記憶體；維持選取順序。
+            const results=[];
+            for(let i=0;i<files.length;i+=3)results.push(...await Promise.allSettled(files.slice(i,i+3).map(loadLocalPhoto)));
+            const good=results.filter(r=>r.status==='fulfilled').map(r=>r.value),start=imageFiles.length;
+            imageFiles.push(...good);renderThumbnailStrip();if(good.length&&currentImgIndex===-1)switchImage(start);
+            showToast(`✅ 載入 ${good.length} 張（目前 ${imageFiles.length}/${MAX_PHOTOS} 張）${good.length!==files.length?'，部分照片讀取失敗':''}`);
+        }finally{loadingPhotos=false;}
     });
 
     document.addEventListener('paste', async function(e) {
@@ -593,7 +604,9 @@
         const item=Array.from(e.clipboardData?.items||[]).find(x=>x.type.startsWith('image/'));
         if(!item)return;
         const file=item.getAsFile();if(!file)return;
-        e.preventDefault();loadingPhotos=true;
+        e.preventDefault();
+        if(imageFiles.length>=MAX_PHOTOS)return showToast(`已達 ${MAX_PHOTOS} 張上限，請先清空照片。`);
+        loadingPhotos=true;
         try{const photo=await loadLocalPhoto(file);imageFiles.push(photo);switchImage(imageFiles.length-1);showToast('✅ 已貼上照片');}
         catch(err){showToast('⚠️ 照片讀取失敗');}finally{loadingPhotos=false;}
     });
@@ -618,6 +631,7 @@
 
     function renderThumbnailStrip() {
         let strip = document.getElementById('thumbnail-strip');
+        document.getElementById('photo-count').textContent=`目前照片：${imageFiles.length} / ${MAX_PHOTOS} 張`;
         if (imageFiles.length === 0) { strip.innerHTML = '<p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>'; return; }
         let html = '';
         imageFiles.forEach((obj, idx) => {

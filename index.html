@@ -72,6 +72,15 @@
         .batch-summary { margin:12px 0; padding:10px; border-radius:9px; background:#e6fffa; color:#285e61; font-size:14px; line-height:1.5; }
         .batch-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
         .batch-row-actions button { border:1px solid #c6d4e1; background:white; color:#132c4d; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:bold; }
+        .quick-choice-group { margin-top:7px; min-width:0; }
+        .quick-choice-list { display:flex; flex-wrap:wrap; gap:5px; }
+        .quick-choice { border:1px solid #c6d4e1; border-radius:8px; background:#f4f8fb; color:#132c4d; padding:7px 10px; min-height:34px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+        .quick-choice[aria-pressed="true"] { background:#319795; border-color:#319795; color:white; }
+        .quick-choice:focus-visible { outline:2px solid #3182ce; outline-offset:2px; }
+        .batch-choice-label { font-size:12px; font-weight:bold; color:#4a5568; margin:8px 0 5px; }
+        .batch-photo-row { align-items:start; }
+        .batch-photo-row > img, .batch-photo-row > input { margin-top:5px; }
+        .batch-name { width:100%; box-sizing:border-box; padding:9px; margin-top:6px; border:1px solid #c6d4e1; border-radius:8px; font:inherit; }
         @media(max-width:480px){.batch-fields{grid-template-columns:1fr}.batch-photo-row{grid-template-columns:auto 58px minmax(0,1fr)}.batch-photo-row img{width:58px;height:58px}}
     </style>
 </head>
@@ -125,7 +134,7 @@
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="7" placeholder="留白自動產生" oninput="refreshBatchPreview()"></label>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，僅供 LINE 文案）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
-    <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男生／女生</button></div>
+    <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男／女</button></div>
     <div id="batch-photo-list"></div>
     <div class="batch-summary" id="batch-summary" aria-live="polite"></div>
     <div class="controls" style="margin:0;"><button class="btn btn-secondary" onclick="closeBatchPrice()">取消</button><button class="btn btn-success" onclick="applyBatchPrice()">✅ 套用批次標價</button></div>
@@ -169,7 +178,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (互動選單版)
+        ⚡ 連線標價與推播工具 (快速選項版)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -186,6 +195,7 @@
         <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存標價圖</button>
         <button class="btn btn-dark" onclick="exportCurrentGroup()">🖼️ 複製共用商品合併圖</button>
         <button class="btn btn-danger" onclick="undoLastBadge()">↩️ 復原標籤</button>
+        <button class="btn btn-danger" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
     </div>
     
     <div class="copy-section">
@@ -224,6 +234,8 @@
     let batchSerial = 0;
     let batchBusy = false;
     let loadingPhotos = false;
+    let exportingPhotos = false;
+    let sessionEpoch = 0;
     let siteSettings = {}; 
     let usedCodes = new Set();
     
@@ -322,9 +334,25 @@
         imageFiles.forEach((im,index)=>im.badges.forEach(b=>{if(b.groupId===groupId) members.push({im,index,b});}));
         return members;
     }
+    const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其'];
+    const batchNamePresets = ['蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗'];
+    // 每張照片一個款式／商品名稱；自訂欄永遠可直接修改。
+    function makeBatchChoices(kind,index,value='') {
+        const isVariant=kind==='variant', options=isVariant?batchVariantPresets:batchNamePresets;
+        const wrap=document.createElement('div');wrap.className='quick-choice-group batch-'+kind+'-group';
+        const label=document.createElement('div');label.className='batch-choice-label';label.textContent=isVariant?'款式・快速選擇':'商品名稱・快速選擇（僅供 LINE 文案）';
+        const buttons=document.createElement('div');buttons.className='quick-choice-list';
+        const field=document.createElement('input');field.className=isVariant?'batch-variant':'batch-name';field.maxLength=isVariant?40:100;
+        field.placeholder=isVariant?'可手動輸入，例如 男款藍色':'可手動輸入完整商品名稱';field.value=value;
+        field.setAttribute('aria-label','照片 '+(index+1)+(isVariant?' 款式':' 商品名稱'));
+        function paint(){buttons.querySelectorAll('button[data-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.choice===field.value.trim())));const custom=buttons.querySelector('[data-custom]');if(custom)custom.setAttribute('aria-pressed',String(!!field.value.trim()&&!options.includes(field.value.trim())));}
+        options.forEach(option=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-choice';btn.dataset.choice=option;btn.textContent=option;btn.onclick=()=>{field.value=option;paint();};buttons.append(btn);});
+        const custom=document.createElement('button');custom.type='button';custom.className='quick-choice';custom.dataset.custom='true';custom.textContent='✏️ 自訂';custom.onclick=()=>{field.focus();field.select();};buttons.append(custom);
+        field.addEventListener('input',paint);wrap.append(label,buttons,field);paint();return wrap;
+    }
     function batchMode() { return document.querySelector('input[name="batch-mode"]:checked').value; }
     function openBatchPrice(groupId=null) {
-        if(batchBusy || loadingPhotos) return showToast('請先完成目前的圖片處理');
+        if(batchBusy || loadingPhotos || exportingPhotos) return showToast('請先完成目前的圖片處理');
         if(!imageFiles.length) return alert('請先上傳至少兩張照片！');
         batchEditingGroup=groupId;
         const members=groupId ? groupMembers(groupId):[];
@@ -343,7 +371,7 @@
             const check=document.createElement('input');check.type='checkbox';check.checked=true;check.disabled=!!groupId;check.setAttribute('aria-label','選取照片 '+(index+1));check.onchange=refreshBatchPreview;
             const img=document.createElement('img');img.src=im.fileDataUrl;img.alt='照片 '+(index+1);
             const body=document.createElement('div');const name=document.createElement('b');name.textContent='照片 '+(index+1);body.append(name);
-            const input=document.createElement('input');input.className='batch-variant';input.placeholder='款式，例如 男生';input.maxLength=40;input.value=im.badges.find(b=>b.groupId===groupId)?.variant||'';input.setAttribute('aria-label','照片 '+(index+1)+' 款式');body.append(input);
+            body.append(makeBatchChoices('variant',index,im.badges.find(b=>b.groupId===groupId)?.variant||''),makeBatchChoices('name',index));
             row.append(check,img,body);list.append(row);
         });
         document.getElementById('batch-price-modal').style.display='flex';refreshBatchPreview();
@@ -351,10 +379,11 @@
     function closeBatchPrice(){document.getElementById('batch-price-modal').style.display='none';batchEditingGroup=null;}
     function selectedBatchRows(){return [...document.querySelectorAll('#batch-photo-list .batch-photo-row')].filter(r=>r.querySelector('input[type=checkbox]').checked);}
     function selectBatchPhotos(on){if(batchEditingGroup)return;document.querySelectorAll('#batch-photo-list input[type=checkbox]').forEach(el=>el.checked=on);refreshBatchPreview();}
-    function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows[0].querySelector('.batch-variant').value='男生';rows[1].querySelector('.batch-variant').value='女生';}
+    function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows[0].querySelector('.batch-variant-group [data-choice=男]').click();rows[1].querySelector('.batch-variant-group [data-choice=女]').click();}
     function refreshBatchPreview(){
         const mode=batchMode(), n=selectedBatchRows().length, jpy=Number(document.getElementById('batch-jpy').value);
-        document.querySelectorAll('.batch-variant').forEach(el=>el.hidden=mode!=='variants');
+        document.querySelectorAll('.batch-variant-group').forEach(el=>el.hidden=mode!=='variants');
+        document.querySelectorAll('.batch-name-group').forEach(el=>el.hidden=mode!=='separate');
         document.getElementById('batch-gender-btn').hidden=mode!=='variants';
         document.getElementById('batch-code-label').hidden=mode==='separate';
         document.getElementById('batch-title-label').hidden=mode==='separate';
@@ -364,7 +393,7 @@
         const mode=batchMode(), rows=selectedBatchRows(), jpy=Number(document.getElementById('batch-jpy').value);
         if(rows.length<2||rows.length>4)return alert('每組請選擇 2～4 張照片，其他照片可分組處理。');
         if(!Number.isSafeInteger(jpy)||jpy<=0)return alert('請輸入有效的整數日幣金額');
-        const chosen=rows.map(r=>({index:Number(r.dataset.index),variant:mode==='variants'?r.querySelector('.batch-variant').value.trim():''}));
+        const chosen=rows.map(r=>({index:Number(r.dataset.index),variant:mode==='variants'?r.querySelector('.batch-variant').value.trim():'',title:mode==='separate'?r.querySelector('.batch-name').value.trim():''}));
         if(mode==='variants'&&chosen.some(x=>!x.variant||/[,，、\r\n]/.test(x.variant)))return alert('每張照片請填寫一個款式，不可包含逗號或換行。');
         const specs=[...new Set(chosen.map(x=>x.variant).filter(Boolean))];
         if(mode==='variants'&&specs.length<2)return alert('請填寫至少兩種款式；同款多張照片請選第二種模式。');
@@ -386,7 +415,7 @@
             const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied):sharedCode}));
             prepared.forEach(x=>{
                 const im=imageFiles[x.index], previous=oldGroup?im.badges.find(b=>b.groupId===oldGroup):null;
-                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):'',title:mode==='separate'?'':title,variant:x.variant,groupId,groupMode:groupId?mode:null};
+                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):'',title:mode==='separate'?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
                 if(previous)Object.assign(previous,badge);else im.badges.push(badge);
             });
             closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);
@@ -407,17 +436,22 @@
     }
     function makeOrderUrl(oaId,msg){return 'https://line.me/R/oaMessage/'+encodeURIComponent(oaId)+'/?'+encodeURIComponent(msg);}
     function buildLineCopy(oaId,greeting,entries){
-        let text=greeting?greeting+'\n\n':'';
-        entries.forEach(({b,code,groupId})=>{
+        // 原創品牌文案；保留後端可辨識的喊單格式與原本單張款式選單。
+        const blocks=entries.map(({b,code,groupId})=>{
             const specs=normalizedSpecs(b.colors);
-            if(groupId){
-                text+=`━━━━━━━━━━━━\n🛍️ ${b.title||code}\n商品代碼：${code}\n💰 售價：NT$${b.twd}\n`;
-                if(specs.length){text+='\n📍 點選款式直接下單（送出訊息即喊單）👇\n';specs.forEach(spec=>{text+=`\n▪ ${spec}\n${makeOrderUrl(oaId,`${code} +1 ${spec}`)}\n`;});}
-                else text+=`👉 點擊自動+1：${makeOrderUrl(oaId,`${code} +1`)}\n`;
-                text+='━━━━━━━━━━━━\n\n';
-            }else if(specs.length){text+=`🏷️ ${code}  NT$${b.twd} (多款挑色)\n👉 點此開啟自動選單: ${makeOrderUrl(oaId,`查看 ${code} 款式`)}\n\n`;}
-            else text+=`🏷️ ${code}  NT$${b.twd}\n👉 點擊自動+1: ${makeOrderUrl(oaId,`${code} +1`)}\n\n`;
-        });return text;
+            const lines=['🌸 小魔丸｜日本連線選物',b.title||('連線商品 '+code),'♡ 連線價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
+            if(groupId&&specs.length){
+                lines.push('','喜歡哪一款？請選擇下方連結');
+                specs.forEach(spec=>{const display=spec==='男'?'男款':spec==='女'?'女款':spec;lines.push('','୨୧ '+display,makeOrderUrl(oaId,`${code} +1 ${spec}`));});
+            }else if(specs.length){
+                lines.push('','୨୧ 選擇喜歡的款式',makeOrderUrl(oaId,`查看 ${code} 款式`));
+            }else{
+                lines.push('','୨୧ 我想訂購',makeOrderUrl(oaId,`${code} +1`));
+            }
+            lines.push('',specs.length&&!groupId?'🐾 開啟 LINE 後，依提示選擇款式並送出。':'🐾 開啟 LINE 後，送出預填訊息即可登記。');
+            return lines.join('\n');
+        });
+        return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }
     function renderGroupComposite(members){
         const n=members.length, cols=n===2?2:Math.min(3,Math.ceil(Math.sqrt(n))), rows=Math.ceil(n/cols), cell=Math.floor(1500/cols), caption=66;
@@ -431,9 +465,9 @@
     async function exportCurrentGroup(){
         if(currentImgIndex<0)return alert('請先選擇照片');
         const b=imageFiles[currentImgIndex].badges.find(b=>b.groupId);if(!b)return alert('此照片不屬於共用商品，請先批次標價。');
-        const out=renderGroupComposite(groupMembers(b.groupId));
+        const out=renderGroupComposite(groupMembers(b.groupId)),epoch=sessionEpoch;
         try{if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error();await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((resolve,reject)=>out.toBlob(v=>v?resolve(v):reject(Error()),'image/png'))})]);showToast('✅ 合併商品圖已複製');}
-        catch(e){document.getElementById('export-image-result').src=out.toDataURL('image/jpeg',0.9);document.getElementById('image-export-modal').style.display='flex';}
+        catch(e){if(epoch!==sessionEpoch)return;document.getElementById('export-image-result').src=out.toDataURL('image/jpeg',0.9);document.getElementById('image-export-modal').style.display='flex';}
     }
     function showToast(msg) {
         let toast = document.getElementById('toast');
@@ -537,46 +571,39 @@
     }
     document.getElementById('image-loader').addEventListener('change',async function(e){
         let files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
-        if(loadingPhotos||batchBusy)return alert('請先完成目前的圖片處理');
+        if(loadingPhotos||batchBusy||exportingPhotos)return alert('請先完成目前的圖片處理');
         if(files.length>4){alert('⚠️ 一次最多選取 4 張照片，將載入前 4 張');files=files.slice(0,4);}
         loadingPhotos=true;showToast('⏳ 正在載入圖片');
         try{const results=await Promise.allSettled(files.map(loadLocalPhoto));const good=results.filter(r=>r.status==='fulfilled').map(r=>r.value);const start=imageFiles.length;imageFiles.push(...good);renderThumbnailStrip();if(good.length&&currentImgIndex===-1)switchImage(start);showToast(`✅ 載入 ${good.length} 張${good.length!==files.length?'，部分照片讀取失敗':''}`);}finally{loadingPhotos=false;}
     });
 
-    document.addEventListener('paste', function(e) {
-        if(loadingPhotos || batchBusy || document.querySelector('.modal-overlay[style*="flex"]')) return;
-        let items = e.clipboardData.items;
-        for (let item of items) {
-            if (item.type.indexOf('image') !== -1) {
-                let blob = item.getAsFile();
-                let reader = new FileReader();
-                reader.onload = function(event) { 
-                    let imgObj = new Image();
-                    imgObj.onload = function() {
-                        const MAX_SIZE = 1200;
-                        let w = imgObj.width; let h = imgObj.height;
-                        if (w > MAX_SIZE || h > MAX_SIZE) {
-                            let ratio = Math.min(MAX_SIZE / w, MAX_SIZE / h);
-                            w = Math.round(w * ratio); h = Math.round(h * ratio);
-                        }
-                        let tempCanvas = document.createElement('canvas');
-                        tempCanvas.width = w; tempCanvas.height = h;
-                        tempCanvas.getContext('2d').drawImage(imgObj, 0, 0, w, h);
-                        let optUrl = tempCanvas.toDataURL('image/jpeg', 0.85);
-                        let finalImg = new Image();
-                        finalImg.onload = function() {
-                            imageFiles.push({ fileDataUrl: optUrl, imgElement: finalImg, badges: [] });
-                            renderThumbnailStrip(); switchImage(imageFiles.length - 1);
-                        };
-                        finalImg.src = optUrl;
-                    };
-                    imgObj.src = event.target.result; 
-                };
-                reader.readAsDataURL(blob);
-                break;
-            }
-        }
+    document.addEventListener('paste', async function(e) {
+        if(loadingPhotos || batchBusy || exportingPhotos || document.querySelector('.modal-overlay[style*="flex"]')) return;
+        const item=Array.from(e.clipboardData?.items||[]).find(x=>x.type.startsWith('image/'));
+        if(!item)return;
+        const file=item.getAsFile();if(!file)return;
+        e.preventDefault();loadingPhotos=true;
+        try{const photo=await loadLocalPhoto(file);imageFiles.push(photo);switchImage(imageFiles.length-1);showToast('✅ 已貼上照片');}
+        catch(err){showToast('⚠️ 照片讀取失敗');}finally{loadingPhotos=false;}
     });
+
+    function clearAllPhotos(){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理或同步，再清空。');
+        if(!confirm('確定清空目前全部照片、標籤、批次設定與推播文案？\n此操作無法復原，但不會刪除已同步的商品、訂單或系統匯率設定。'))return;
+        sessionEpoch++;imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
+        pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
+        ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
+        try{localStorage.removeItem('promoText');}catch(e){}
+        document.getElementById('batch-photo-list').replaceChildren();document.getElementById('batch-summary').textContent='';
+        document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value==='variants';el.disabled=false;});
+        document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value==='click');changeMode('click');
+        document.getElementById('size-slider').value=25;updateColorButtonsFromInput();
+        ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal'].forEach(id=>document.getElementById(id).style.display='none');
+        document.getElementById('export-image-result').removeAttribute('src');canvas.width=1;canvas.height=1;ctx.clearRect(0,0,1,1);canvas.style.display='none';
+        document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();
+        // 不清空 usedCodes、匯率、LINE ID 或雲端商品；避免重複代碼。
+        showToast('✅ 已清空，可重新上傳照片');
+    }
 
     function renderThumbnailStrip() {
         let strip = document.getElementById('thumbnail-strip');
@@ -603,12 +630,15 @@
 
     function copyCurrentImageToClipboard() {
         if (currentImgIndex === -1) return alert("請先選擇照片！");
+        const epoch=sessionEpoch;
         try {
             canvas.toBlob(blob => {
+                if(epoch!==sessionEpoch)return;
                 if(!blob) throw new Error("blob failed");
                 navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => {
                     showToast("✅ 當前圖片已複製到剪貼簿！可直接去 LINE 貼上");
                 }).catch(err => {
+                    if(epoch!==sessionEpoch)return;
                     document.getElementById('export-image-result').src = canvas.toDataURL('image/jpeg', 0.9);
                     document.getElementById('image-export-modal').style.display = 'flex';
                 });
@@ -620,7 +650,10 @@
     }
 
     async function downloadAllImages() {
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         if (imageFiles.length === 0) return alert("沒有圖片可匯出！");
+        exportingPhotos=true;
+        try {
         let validImages = imageFiles.filter(img => img.badges.length > 0);
         if (validImages.length === 0) validImages = imageFiles; 
         showToast(`⏳ 正在準備 ${validImages.length} 張圖片...`);
@@ -635,6 +668,7 @@
         if (navigator.canShare && navigator.canShare({ files: filesToShare })) {
             try { await navigator.share({ files: filesToShare, title: '連線商品圖' }); showToast("✅ 已開啟分享選單"); } catch (err) { showToast("⚠️ 分享已取消"); }
         } else { showToast("⚠️ 您的瀏覽器不支援批次儲存，請使用【✂️ 複製當前圖片】"); }
+        } finally {exportingPhotos=false;}
     }
 
     // === LINE 推播文案產生 (支援顏色互動判斷) ===
@@ -821,7 +855,7 @@
     }
 
     async function syncAllToBackend(btn) {
-        if(batchBusy||loadingPhotos)return showToast('請先完成目前的圖片處理');
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
         const originalText=btn.innerText,originalIndex=currentImgIndex;btn.disabled=true;btn.innerText='⏳ 批次同步中...';batchBusy=true;

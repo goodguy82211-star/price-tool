@@ -103,8 +103,9 @@
             <input type="text" id="modal-code" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 16px; box-sizing: border-box;" placeholder="留白則使用預設代碼">
         </div>
 
+        <div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:bold;">商品名稱（選填，同步後台）</label><input id="modal-title" maxlength="100" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e0;border-radius:10px;" placeholder="例如 三麗鷗吊飾"></div>
         <div style="margin-bottom: 20px;">
-            <label style="font-size: 13px; font-weight: bold; color: #4a5568; display: block; margin-bottom: 8px;">🎨 點擊挑選款式 (可複選)</label>
+            <label style="font-size: 13px; font-weight: bold; color: #4a5568; display: block; margin-bottom: 8px;">🎨 點擊挑選款式（同張照片可複選）</label>
             <div id="quick-colors" style="display: flex; flex-wrap: wrap; gap: 8px;">
                 <!-- 顏色按鈕由程式自動生成 -->
             </div>
@@ -123,16 +124,16 @@
   <div class="modal-content" style="width:540px; box-sizing:border-box;">
     <span class="close-modal-btn" onclick="closeBatchPrice()">×</span>
     <h3 id="batch-heading" style="margin:0 0 12px;">⚡ 多張照片・一次標價</h3>
-    <div class="batch-intro">每組選 2～4 張，只輸入一次日幣。共用商品會合成一張後台商品圖、只同步一筆商品；每張標價圖仍可單獨分享。不同商品可選擇各自代碼。</div>
+    <div class="batch-intro">同商品不同款式可選 1～4 張，單張也可複選多款。其他模式選 2～4 張。只輸入一次日幣；共用商品只同步一筆，不同商品各自建檔。</div>
     <div class="batch-mode-grid">
-      <label><input type="radio" name="batch-mode" value="variants" checked onchange="refreshBatchPreview()"> 同商品・不同款式（男生／女生等）</label>
+      <label><input type="radio" name="batch-mode" value="variants" checked onchange="refreshBatchPreview()"> 同商品・不同款式（單張多款／多張皆可）</label>
       <label><input type="radio" name="batch-mode" value="same" onchange="refreshBatchPreview()"> 同商品・多張照片（正面／背面等）</label>
       <label><input type="radio" name="batch-mode" value="separate" onchange="refreshBatchPreview()"> 不同商品・相同價格（各自代碼）</label>
     </div>
     <div class="batch-fields">
       <label>日幣價格 *<input id="batch-jpy" type="number" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="7" placeholder="留白自動產生" oninput="refreshBatchPreview()"></label>
-      <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，僅供 LINE 文案）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
+      <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
     <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男／女</button></div>
     <div id="batch-photo-list"></div>
@@ -233,6 +234,7 @@
     let batchEditingGroup = null;
     let batchSerial = 0;
     let batchBusy = false;
+    const uploadedPhotoCache = new Map();
     let loadingPhotos = false;
     let exportingPhotos = false;
     let sessionEpoch = 0;
@@ -253,7 +255,7 @@
     // === 觸控式面板控制邏輯 ===
     let pendingBadge = null;
     let pendingBadgeCallback = null;
-    const commonColors = ["紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生"];
+    const commonColors = ["男", "女", "紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生", "蒙奇奇", "布丁狗", "大耳狗", "庫洛米", "Kitty", "花小兔", "帕恰狗"];
     
     window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('quick-colors').innerHTML = commonColors.map(c => `<span class="color-tag" onclick="toggleColor('${c}', this)">${c}</span>`).join('');
@@ -265,13 +267,14 @@
     });
 
     function toggleColor(color, el) {
-        el.classList.toggle('active');
-        let actives = Array.from(document.querySelectorAll('.color-tag.active')).map(e => e.innerText);
-        document.getElementById('modal-colors').value = actives.join(',');
+        const field=document.getElementById('modal-colors');
+        let specs=normalizedSpecs(field.value);
+        specs=specs.includes(color)?specs.filter(x=>x!==color):[...specs,color];
+        field.value=specs.join(',');updateColorButtonsFromInput();
     }
 
     function updateColorButtonsFromInput() {
-        let current = document.getElementById('modal-colors').value.split(',').map(s => s.trim());
+        let current = normalizedSpecs(document.getElementById('modal-colors').value);
         document.querySelectorAll('.color-tag').forEach(el => {
             if (current.includes(el.innerText)) el.classList.add('active');
             else el.classList.remove('active');
@@ -287,6 +290,7 @@
         document.getElementById('modal-code').value = (existingData && existingData.code !== autoCode) ? existingData.code : '';
         document.getElementById('modal-colors').value = existingData && existingData.colors ? existingData.colors : '';
         
+        document.getElementById('modal-title').value=existingData?.title||'';
         updateColorButtonsFromInput(); 
         document.getElementById('badge-input-modal').style.display = 'flex';
         setTimeout(() => document.getElementById('modal-jpy').focus(), 100);
@@ -304,18 +308,24 @@
         let customCode = document.getElementById('modal-code').value.trim().toUpperCase();
         let code = customCode || pendingBadge.autoCode;
         let colors = normalizedSpecs(document.getElementById('modal-colors').value).join(',');
+        if(!validSpecs(colors))return alert('款式最多 30 種，每種最多 40 字，不可換行。');
         if(!validOrderCode(code))return alert('商品代碼須為 1–3 個英文字母加 1–4 位數字，例如 A001。');
         if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===code&&b!==pendingBadge.existingData)))return alert('這個代碼已用於其他標籤。多張共用請使用批次同價功能。');
         
         document.getElementById('badge-input-modal').style.display = 'none';
         if (pendingBadgeCallback) {
             pendingBadgeCallback(code, jpy, colors, pendingBadge.x, pendingBadge.y, pendingBadge.cw, pendingBadge.ch);
+            const badge=pendingBadge.existingData||imageFiles[currentImgIndex]?.badges.find(b=>b.code===code);
+            if(badge)badge.title=document.getElementById('modal-title').value.trim();
+            pendingBadge=null;pendingBadgeCallback=null;
         }
     }
 
     function normalizedSpecs(value) {
         return [...new Set(String(value || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean))];
     }
+    function validSpecs(value){const specs=normalizedSpecs(value);return specs.length<=30&&specs.every(x=>Array.from(x).length<=40&&!/[\r\n]/.test(x));}
+    function badgeVariantText(value){const a=normalizedSpecs(value);return a.length>1?'多款':Array.from(a[0]||'').slice(0,10).join('');}
     function validOrderCode(code) { return /^[A-Z]{1,3}\d{1,4}$/.test(code); }
     function nextCodeFrom(occupied) {
         for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (let n=1;n<=999;n++) {
@@ -334,32 +344,32 @@
         imageFiles.forEach((im,index)=>im.badges.forEach(b=>{if(b.groupId===groupId) members.push({im,index,b});}));
         return members;
     }
-    const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其'];
+    const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其','蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗'];
     const batchNamePresets = ['蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗'];
     // 每張照片一個款式／商品名稱；自訂欄永遠可直接修改。
     function makeBatchChoices(kind,index,value='') {
         const isVariant=kind==='variant', options=isVariant?batchVariantPresets:batchNamePresets;
         const wrap=document.createElement('div');wrap.className='quick-choice-group batch-'+kind+'-group';
-        const label=document.createElement('div');label.className='batch-choice-label';label.textContent=isVariant?'款式・快速選擇':'商品名稱・快速選擇（僅供 LINE 文案）';
+        const label=document.createElement('div');label.className='batch-choice-label';label.textContent=isVariant?'款式・可複選（不同商品可留白，預設使用簡短商品名稱）':'商品名稱・快速選擇（同步後台）';
         const buttons=document.createElement('div');buttons.className='quick-choice-list';
-        const field=document.createElement('input');field.className=isVariant?'batch-variant':'batch-name';field.maxLength=isVariant?40:100;
-        field.placeholder=isVariant?'可手動輸入，例如 男款藍色':'可手動輸入完整商品名稱';field.value=value;
+        const field=document.createElement('input');field.className=isVariant?'batch-variant':'batch-name';field.maxLength=isVariant?1500:100;
+        field.placeholder=isVariant?'自訂多款以逗號分隔，例如 庫洛米,Kitty':'可手動輸入完整商品名稱';field.value=value;
         field.setAttribute('aria-label','照片 '+(index+1)+(isVariant?' 款式':' 商品名稱'));
-        function paint(){buttons.querySelectorAll('button[data-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.choice===field.value.trim())));const custom=buttons.querySelector('[data-custom]');if(custom)custom.setAttribute('aria-pressed',String(!!field.value.trim()&&!options.includes(field.value.trim())));}
-        options.forEach(option=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-choice';btn.dataset.choice=option;btn.textContent=option;btn.onclick=()=>{field.value=option;paint();};buttons.append(btn);});
+        function paint(){buttons.querySelectorAll('button[data-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(isVariant?normalizedSpecs(field.value).includes(btn.dataset.choice):btn.dataset.choice===field.value.trim())));const custom=buttons.querySelector('[data-custom]');if(custom)custom.setAttribute('aria-pressed',String(!!field.value.trim()&&!options.includes(field.value.trim())));}
+        options.forEach(option=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-choice';btn.dataset.choice=option;btn.textContent=option;btn.onclick=()=>{if(isVariant){const specs=normalizedSpecs(field.value);field.value=(specs.includes(option)?specs.filter(x=>x!==option):[...specs,option]).join(',');}else field.value=option;paint();};buttons.append(btn);});
         const custom=document.createElement('button');custom.type='button';custom.className='quick-choice';custom.dataset.custom='true';custom.textContent='✏️ 自訂';custom.onclick=()=>{field.focus();field.select();};buttons.append(custom);
         field.addEventListener('input',paint);wrap.append(label,buttons,field);paint();return wrap;
     }
     function batchMode() { return document.querySelector('input[name="batch-mode"]:checked').value; }
     function openBatchPrice(groupId=null) {
         if(batchBusy || loadingPhotos || exportingPhotos) return showToast('請先完成目前的圖片處理');
-        if(!imageFiles.length) return alert('請先上傳至少兩張照片！');
+        if(!imageFiles.length) return alert('請先上傳照片！');
         batchEditingGroup=groupId;
         const members=groupId ? groupMembers(groupId):[];
         if(groupId && !members.length) return;
         const existing=members[0]?.b;
         const eligible=imageFiles.map((im,index)=>({im,index})).filter(({im})=>groupId?im.badges.some(b=>b.groupId===groupId):!im.badges.length);
-        if(eligible.length<2) return alert('批次同價需要至少兩張尚未標價的照片。已標價照片請先復原標籤；共用商品可雙擊標籤編輯。');
+        if(!eligible.length) return alert('沒有未標價照片；已標價照片請雙擊編輯或先復原標籤。');
         document.getElementById('batch-heading').textContent=groupId?'✏️ 編輯共用商品':'⚡ 多張照片・一次標價';
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value===(existing?.groupMode||'variants');el.disabled=!!groupId;});
         document.getElementById('batch-jpy').value=existing?.jpy||'';
@@ -379,10 +389,10 @@
     function closeBatchPrice(){document.getElementById('batch-price-modal').style.display='none';batchEditingGroup=null;}
     function selectedBatchRows(){return [...document.querySelectorAll('#batch-photo-list .batch-photo-row')].filter(r=>r.querySelector('input[type=checkbox]').checked);}
     function selectBatchPhotos(on){if(batchEditingGroup)return;document.querySelectorAll('#batch-photo-list input[type=checkbox]').forEach(el=>el.checked=on);refreshBatchPreview();}
-    function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows[0].querySelector('.batch-variant-group [data-choice=男]').click();rows[1].querySelector('.batch-variant-group [data-choice=女]').click();}
+    function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows.forEach((r,i)=>{const field=r.querySelector('.batch-variant');field.value=i?'女':'男';field.dispatchEvent(new Event('input'));});}
     function refreshBatchPreview(){
         const mode=batchMode(), n=selectedBatchRows().length, jpy=Number(document.getElementById('batch-jpy').value);
-        document.querySelectorAll('.batch-variant-group').forEach(el=>el.hidden=mode!=='variants');
+        document.querySelectorAll('.batch-variant-group').forEach(el=>el.hidden=mode==='same');
         document.querySelectorAll('.batch-name-group').forEach(el=>el.hidden=mode!=='separate');
         document.getElementById('batch-gender-btn').hidden=mode!=='variants';
         document.getElementById('batch-code-label').hidden=mode==='separate';
@@ -391,11 +401,13 @@
     }
     function applyBatchPrice(){
         const mode=batchMode(), rows=selectedBatchRows(), jpy=Number(document.getElementById('batch-jpy').value);
-        if(rows.length<2||rows.length>4)return alert('每組請選擇 2～4 張照片，其他照片可分組處理。');
+        if(rows.length<(mode==='variants'?1:2)||rows.length>4)return alert('不同款式可選 1～4 張；其他模式請選 2～4 張。');
         if(!Number.isSafeInteger(jpy)||jpy<=0)return alert('請輸入有效的整數日幣金額');
-        const chosen=rows.map(r=>({index:Number(r.dataset.index),variant:mode==='variants'?r.querySelector('.batch-variant').value.trim():'',title:mode==='separate'?r.querySelector('.batch-name').value.trim():''}));
-        if(mode==='variants'&&chosen.some(x=>!x.variant||/[,，、\r\n]/.test(x.variant)))return alert('每張照片請填寫一個款式，不可包含逗號或換行。');
-        const specs=[...new Set(chosen.map(x=>x.variant).filter(Boolean))];
+        const chosen=rows.map(r=>{const title=mode==='separate'?r.querySelector('.batch-name').value.trim():'';let variant=mode!=='same'?normalizedSpecs(r.querySelector('.batch-variant').value).join(','):'';if(mode==='separate'&&!variant&&title&&Array.from(title).length<=40&&!/[,，、\r\n]/.test(title))variant=title;return {index:Number(r.dataset.index),variant,title};});
+        if(chosen.some(x=>!validSpecs(x.variant)))return alert('每個商品最多 30 種款式，每種最多 40 字，不可換行。');
+        if(mode==='variants'&&chosen.some(x=>!x.variant))return alert('每張選取的照片至少選一種款式。');
+        const specs=[...new Set(chosen.flatMap(x=>normalizedSpecs(x.variant)))];
+        if(mode==='variants'&&specs.length>30)return alert('共用商品最多 30 種款式。');
         if(mode==='variants'&&specs.length<2)return alert('請填寫至少兩種款式；同款多張照片請選第二種模式。');
         const oldGroup=batchEditingGroup;
         if(chosen.some(x=>!imageFiles[x.index]||imageFiles[x.index].badges.some(b=>!oldGroup||b.groupId!==oldGroup)))return alert('照片已變更，請重新開啟批次設定。');
@@ -415,7 +427,7 @@
             const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied):sharedCode}));
             prepared.forEach(x=>{
                 const im=imageFiles[x.index], previous=oldGroup?im.badges.find(b=>b.groupId===oldGroup):null;
-                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):'',title:mode==='separate'?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
+                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):mode==='separate'?x.variant:'',title:mode==='separate'?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
                 if(previous)Object.assign(previous,badge);else im.badges.push(badge);
             });
             closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);
@@ -440,15 +452,13 @@
         const blocks=entries.map(({b,code,groupId})=>{
             const specs=normalizedSpecs(b.colors);
             const lines=['🌸 小魔丸｜日本連線選物',b.title||('連線商品 '+code),'♡ 連線價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
-            if(groupId&&specs.length){
+            if(specs.length){
                 lines.push('','喜歡哪一款？請選擇下方連結');
                 specs.forEach(spec=>{const display=spec==='男'?'男款':spec==='女'?'女款':spec;lines.push('','୨୧ '+display,makeOrderUrl(oaId,`${code} +1 ${spec}`));});
-            }else if(specs.length){
-                lines.push('','୨୧ 選擇喜歡的款式',makeOrderUrl(oaId,`查看 ${code} 款式`));
             }else{
                 lines.push('','୨୧ 我想訂購',makeOrderUrl(oaId,`${code} +1`));
             }
-            lines.push('',specs.length&&!groupId?'🐾 開啟 LINE 後，依提示選擇款式並送出。':'🐾 開啟 LINE 後，送出預填訊息即可登記。');
+            lines.push('','🐾 開啟 LINE 後，送出預填訊息即可登記。');
             return lines.join('\n');
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
@@ -524,6 +534,7 @@
     }
 
     function updateRates(btn) {
+        if(batchBusy)return showToast('正在同步，請完成後再修改匯率。');
         let originalBtnText = btn.innerText;
         btn.innerText = "⏳ 儲存設定中..."; btn.disabled = true;
         let oaId = document.getElementById('line-oa-id').value.trim();
@@ -590,9 +601,9 @@
     function clearAllPhotos(){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理或同步，再清空。');
         if(!confirm('確定清空目前全部照片、標籤、批次設定與推播文案？\n此操作無法復原，但不會刪除已同步的商品、訂單或系統匯率設定。'))return;
-        sessionEpoch++;imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
+        sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
         pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
-        ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
+        ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-title','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
         try{localStorage.removeItem('promoText');}catch(e){}
         document.getElementById('batch-photo-list').replaceChildren();document.getElementById('batch-summary').textContent='';
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value==='variants';el.disabled=false;});
@@ -694,7 +705,7 @@
 
     function getBadgeHitbox(b) {
         let displayCode = b.code ? b.code : "UNKNOWN";
-        let text = `${displayCode}${b.variant ? " "+b.variant : ""} NT$${b.twd}`;
+        let text = `${displayCode}${badgeVariantText(b.variant) ? " "+badgeVariantText(b.variant) : ""} NT$${b.twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
         ctx.font = `bold ${fontSize}px sans-serif`;
@@ -713,7 +724,7 @@
                 let b = badges[i];
                 if(b.groupId){openBatchPrice(b.groupId);return true;}
                 openBadgeModal(b.x, b.y, b.code, b.cw, b.ch, b, (code, jpy, colors) => {
-                    b.code = code; b.jpy = jpy; b.twd = calculateTWD(jpy); b.colors = colors;
+                    b.code = code; b.jpy = jpy; b.twd = calculateTWD(jpy); b.colors = colors; if(b.variant!==undefined)b.variant=colors;
                     redrawCanvas();
                 });
                 return true; 
@@ -811,7 +822,7 @@
 
     function drawPriceBadge(x, y, code, jpy, twd, cw = 0, ch = 0, variant = "") {
         ctx.save();
-        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode}${variant ? " "+variant : ""} NT$${twd}`;
+        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode}${badgeVariantText(variant) ? " "+badgeVariantText(variant) : ""} NT$${twd}`;
         let sf = document.getElementById('size-slider').value;
         let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
         let fontStack = "'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', 'Marker Felt', sans-serif";
@@ -854,35 +865,56 @@
         ctx.restore();
     }
 
+    // 雲端使用壓縮 JPEG，原始標價圖匯出仍保留原尺寸。相同內容重試時不重複上傳。
+    function uploadFingerprint(entry){
+        const members=entry.groupId?entry.members:[{index:entry.members[0].index,im:entry.members[0].im}];
+        return JSON.stringify([entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
+    }
+    function compressedUploadBlob(source){
+        const out=document.createElement('canvas'),scale=Math.min(1,960/source.width,960/source.height);
+        out.width=Math.max(1,Math.round(source.width*scale));out.height=Math.max(1,Math.round(source.height*scale));
+        const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(source,0,0,out.width,out.height);
+        return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('圖片壓縮失敗')),'image/jpeg',0.72));
+    }
     async function syncAllToBackend(btn) {
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
-        const originalText=btn.innerText,originalIndex=currentImgIndex;btn.disabled=true;btn.innerText='⏳ 批次同步中...';batchBusy=true;
+        const originalText=btn.innerText,originalIndex=currentImgIndex,started=performance.now();btn.disabled=true;btn.innerText='⏳ 壓縮及平行上傳中...';batchBusy=true;
         try{
             const tasks=new Map();
             entries.forEach(entry=>{
                 const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
                 if(!tasks.has(key)){
-                    let data;
-                    if(entry.groupId)data=renderGroupComposite(entry.members).toDataURL('image/jpeg',0.85);
-                    else{switchImage(entry.members[0].index);data=canvas.toDataURL('image/jpeg',0.7);}
-                    tasks.set(key,{data:data.split(',')[1],entries:[]});
+                    const fingerprint=uploadFingerprint(entry),cached=uploadedPhotoCache.get(key);
+                    let blobPromise=null;
+                    if(!cached||cached.fingerprint!==fingerprint){
+                        if(entry.groupId)blobPromise=compressedUploadBlob(renderGroupComposite(entry.members));
+                        else{switchImage(entry.members[0].index);blobPromise=compressedUploadBlob(canvas);}
+                    }
+                    tasks.set(key,{key,fingerprint,cached:cached?.fingerprint===fingerprint?cached.url:null,blobPromise,entries:[]});
                 }
-                // 凍結同步資料，不在上傳完後重新讀取可變動的畫面。
-                tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||''});
+                tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||''});
             });
             switchImage(originalIndex);
-            const results=await Promise.all([...tasks.values()].map(async task=>{
-                const form=new FormData();form.append('image',task.data);
-                const res=await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_API_KEY,{method:'POST',body:form});const json=await res.json();
-                if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗，未送出商品資料，請重試。');
-                return task.entries.map(e=>({...e,imgUrl:json.data.url}));
+            let uploaded=0;
+            const results=await Promise.allSettled([...tasks.values()].map(async task=>{
+                let url=task.cached;
+                if(!url){
+                    const form=new FormData();form.append('image',await task.blobPromise,'product.jpg');
+                    const res=await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_API_KEY,{method:'POST',body:form});const json=await res.json();
+                    if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗，未送出商品資料，請重試。');
+                    url=json.data.url;uploadedPhotoCache.set(task.key,{fingerprint:task.fingerprint,url});uploaded++;
+                }
+                return task.entries.map(e=>({...e,imgUrl:url}));
             }));
-            const batchData=results.flat();
+            if(results.some(r=>r.status==='rejected'))throw new Error('部分照片上傳失敗，尚未送出商品資料。成功上傳的照片已暫存，重試不用再傳。');
+            const batchData=results.flatMap(r=>r.value);
+            btn.innerText='⏳ 正在確認 Google 後台寫入...';
             const gasRes=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})});
             if(!gasRes.ok||(await gasRes.text()).trim()!=='success')throw new Error('後台未確認成功，請先核對商品列表再重試。');
-            batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));showToast(`✅ 同步完成！共建檔 ${batchData.length} 筆商品。`);refreshCodes(true);
+            batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
+            showToast(`✅ 同步完成！${batchData.length} 筆｜上傳 ${uploaded} 張｜${((performance.now()-started)/1000).toFixed(1)} 秒`);
         }catch(e){console.error(e);alert('❌ '+(e.message||'同步失敗，請先核對後台資料'));}
         finally{batchBusy=false;btn.innerText=originalText;btn.disabled=false;}
     }

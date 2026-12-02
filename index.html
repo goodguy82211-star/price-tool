@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.2 清空防呆版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.3 高速同步與清空確認版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -166,8 +166,8 @@
         <div style="font-size:36px;line-height:1.2;margin-bottom:10px;" aria-hidden="true">⚠️</div>
         <h3 id="clear-photos-title" style="color:#9b2c2c;margin:0 0 14px;font-size:21px;">清空全部照片前，請確認</h3>
         <div id="clear-photos-description" style="background:#fff5f5;border:1px solid #feb2b2;border-radius:12px;padding:14px;line-height:1.65;">
-            <strong style="display:block;color:#c53030;font-size:18px;">確定已經複製 LINE 推播文本？</strong>
-            <p style="margin:8px 0 0;font-size:14px;color:#742a2a;">若尚未複製，請先按「返回」，完成文案複製及圖片儲存後再清空。</p>
+            <strong style="display:block;color:#c53030;font-size:18px;">確定已經複製 LINE 推播文案？</strong>
+            <p style="margin:8px 0 0;font-size:14px;color:#742a2a;">尚未複製文案或儲存標價圖片，請按「返回」。</p>
         </div>
         <p id="clear-photos-count" style="color:#4a5568;font-weight:bold;margin:14px 0 6px;"></p>
         <p style="font-size:13px;line-height:1.6;color:#718096;margin:0 0 18px;">照片、價格標籤、批次設定與本次推播文案將被清空，且無法復原。已同步的商品、訂單及系統設定不受影響。</p>
@@ -197,7 +197,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.2)
+        ⚡ 連線標價與推播工具 (v23.3)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -214,7 +214,7 @@
         <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存標價圖</button>
         <button class="btn btn-dark" onclick="exportCurrentGroup()">🖼️ 複製共用商品合併圖</button>
         <button class="btn btn-danger" onclick="undoLastBadge()">↩️ 復原標籤</button>
-        <button class="btn btn-danger" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
+        <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
     </div>
     
     <div class="copy-section">
@@ -244,7 +244,17 @@
         <canvas id="photo-canvas" style="display:none;"></canvas>
     </div>
 
-    <button class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
+    <div style="margin-top:18px;padding:12px;background:#eef3f8;border:1px solid #c6d4e1;border-radius:12px;">
+        <label for="upload-quality" style="display:block;font-weight:bold;margin-bottom:6px;">☁️ 後台圖片畫質</label>
+        <select id="upload-quality" style="width:100%;padding:10px;border:1px solid #c6d4e1;border-radius:8px;background:white;font:inherit;box-sizing:border-box;" onchange="document.getElementById('sync-report').textContent='已切換畫質；下次同步將依新設定處理。'">
+            <option value="fast" selected>高速壓縮（連線採購推薦）</option>
+            <option value="detail">清晰模式（細節／合併圖）</option>
+        </select>
+        <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:8px 0;">只影響後台商品照片，不影響儲存或複製的標價圖。可先上傳圖片，再按正式同步，減少最後等待時間。</p>
+        <button id="preupload-btn" type="button" class="btn btn-dark" style="width:100%;" onclick="prepareBackendPhotos(this)">⚡ 預先上傳圖片（不建檔）</button>
+        <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
+    </div>
+    <button id="sync-backend-btn" class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
 </div>
 
 <script>
@@ -690,6 +700,7 @@
         document.getElementById('export-image-result').removeAttribute('src');canvas.width=1;canvas.height=1;ctx.clearRect(0,0,1,1);canvas.style.display='none';
         document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();
         // 不清空 usedCodes、匯率、LINE ID 或雲端商品；避免重複代碼。
+        document.getElementById('sync-report').textContent='尚未同步';
         showToast('✅ 已清空，可重新上傳照片');
     }
 
@@ -943,59 +954,105 @@
         ctx.restore();
     }
 
-    // 雲端使用壓縮 JPEG，原始標價圖匯出仍保留原尺寸。相同內容重試時不重複上傳。
-    function uploadFingerprint(entry){
+    // v23.3 — 雲端圖片分級壓縮，選擇性預上傳，保持匯出標價圖畫質與原本 GAS API。
+    function uploadFingerprint(entry,quality){
         const members=entry.groupId?entry.members:[{index:entry.members[0].index,im:entry.members[0].im}];
-        return JSON.stringify([entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
+        return JSON.stringify(['v233',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
     }
-    function compressedUploadBlob(source){
-        const out=document.createElement('canvas'),scale=Math.min(1,960/source.width,960/source.height);
+    function uploadProfile(quality,count){
+        if(quality==='detail') return {edge:count>1?1500:960,min:count>1?1200:800,quality:0.76,target:(count>1?260:130)*1024};
+        return {edge:count>4?1200:count>1?960:720,min:count>4?1000:count>1?800:600,quality:0.62,target:(count>4?180:count>1?120:65)*1024};
+    }
+    function compressedUploadBlob(source,quality,count){
+        const profile=uploadProfile(quality,count),out=document.createElement('canvas');
+        const scale=Math.min(1,profile.edge/source.width,profile.edge/source.height);
         out.width=Math.max(1,Math.round(source.width*scale));out.height=Math.max(1,Math.round(source.height*scale));
         const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(source,0,0,out.width,out.height);
-        return new Promise((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(Error('圖片壓縮失敗')),'image/jpeg',0.72));
+        // 立即取得獨立畫布快照；後續切換照片不會影響內容。
+        const encode=(cv,q)=>new Promise((resolve,reject)=>cv.toBlob(b=>b&&b.size?resolve(b):reject(Error('圖片壓縮失敗')),'image/jpeg',q));
+        return (async()=>{
+            let blob=await encode(out,profile.quality);
+            if(blob.size>profile.target){
+                const retry=await encode(out,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;
+            }
+            if(blob.size>profile.target&&Math.max(out.width,out.height)>profile.min){
+                const small=document.createElement('canvas'),r=Math.max(profile.min/Math.max(out.width,out.height),0.83);
+                small.width=Math.max(1,Math.round(out.width*r));small.height=Math.max(1,Math.round(out.height*r));small.getContext('2d').drawImage(out,0,0,small.width,small.height);
+                const retry=await encode(small,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;
+                small.width=small.height=1;
+            }
+            return blob;
+        })().finally(()=>{out.width=out.height=1;});
     }
-    async function syncAllToBackend(btn) {
-        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
-        if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
-        const originalText=btn.innerText,originalIndex=currentImgIndex,started=performance.now();btn.disabled=true;btn.innerText='⏳ 壓縮及平行上傳中...';batchBusy=true;
+    function syncReport(text){document.getElementById('sync-report').textContent=text;}
+    function seconds233(ms){return (ms/1000).toFixed(1)+' 秒';}
+    function uploadTasks233(entries,quality){
+        const tasks=new Map(),originalIndex=currentImgIndex;
         try{
-            const tasks=new Map();
             entries.forEach(entry=>{
                 const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
                 if(!tasks.has(key)){
-                    const fingerprint=uploadFingerprint(entry),cached=uploadedPhotoCache.get(key);
+                    const fingerprint=uploadFingerprint(entry,quality),cached=uploadedPhotoCache.get(key);
+                    const hit=cached&&cached.fingerprint===fingerprint?cached:null;
                     let blobPromise=null;
-                    if(!cached||cached.fingerprint!==fingerprint){
-                        if(entry.groupId)blobPromise=compressedUploadBlob(renderGroupComposite(entry.members));
-                        else{switchImage(entry.members[0].index);blobPromise=compressedUploadBlob(canvas);}
+                    if(!hit){
+                        if(entry.groupId){const composite=renderGroupComposite(entry.members);blobPromise=compressedUploadBlob(composite,quality,entry.members.length);composite.width=composite.height=1;}
+                        else{
+                            // 上傳快照不重建縮圖 DOM，最後只恢復一次原本畫面。
+                            const index=entry.members[0].index,im=imageFiles[index].imgElement;
+                            currentImgIndex=index;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
+                            blobPromise=compressedUploadBlob(canvas,quality,1);
+                        }
+                        // 若建構其他任務時出錯，已開始的編碼不會留下未處理 rejection。
+                        blobPromise.catch(()=>{});
                     }
-                    tasks.set(key,{key,fingerprint,cached:cached?.fingerprint===fingerprint?cached.url:null,blobPromise,entries:[]});
+                    tasks.set(key,{key,fingerprint,cached:hit,blobPromise,entries:[]});
                 }
                 tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||''});
             });
-            switchImage(originalIndex);
-            let uploaded=0;
-            const results=await Promise.allSettled([...tasks.values()].map(async task=>{
-                let url=task.cached;
-                if(!url){
-                    const form=new FormData();form.append('image',await task.blobPromise,'product.jpg');
+        }finally{if(originalIndex>=0)switchImage(originalIndex);}
+        return [...tasks.values()];
+    }
+    async function syncPipeline233(btn,preuploadOnly){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
+        if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
+        const originalText=btn.innerText,started=performance.now(),qualityEl=document.getElementById('upload-quality'),quality=qualityEl.value;
+        const preBtn=document.getElementById('preupload-btn'),syncBtn=document.getElementById('sync-backend-btn');
+        let uploaded=0,reused=0,bytes=0,compressionEnd=started,uploadEnd=started,backendStarted=0;
+        batchBusy=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
+        syncReport('正在準備圖片…');
+        try{
+            const tasks=uploadTasks233(entries,quality);
+            const results=await Promise.allSettled(tasks.map(async task=>{
+                let url=task.cached?.url;
+                if(url){reused++;}
+                else{
+                    const blob=await task.blobPromise;compressionEnd=Math.max(compressionEnd,performance.now());bytes+=blob.size;
+                    const form=new FormData();form.append('image',blob,'product.jpg');
                     const res=await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_API_KEY,{method:'POST',body:form});const json=await res.json();
-                    if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗，未送出商品資料，請重試。');
+                    if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗');
                     url=json.data.url;uploadedPhotoCache.set(task.key,{fingerprint:task.fingerprint,url});uploaded++;
                 }
+                syncReport(`圖片已就緒 ${uploaded+reused}/${tasks.length} 張｜新傳 ${uploaded} 張｜沿用 ${reused} 張`);
                 return task.entries.map(e=>({...e,imgUrl:url}));
             }));
-            if(results.some(r=>r.status==='rejected'))throw new Error('部分照片上傳失敗，尚未送出商品資料。成功上傳的照片已暫存，重試不用再傳。');
+            uploadEnd=performance.now();
+            const detail=`圖片準備＋上傳：${seconds233(uploadEnd-started)}（壓縮約 ${seconds233(compressionEnd-started)}，與上傳可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜本次傳輸圖片約 ${(bytes/1024).toFixed(0)} KB`;
+            if(results.some(r=>r.status==='rejected'))throw new Error('部分照片上傳失敗，尚未送出商品資料。已成功上傳的照片可在重試時沿用。');
+            if(preuploadOnly){syncReport('✅ 圖片已預先上傳，尚未建立商品。請按正式同步。\n'+detail);showToast('✅ 圖片已就緒，尚未建檔');return;}
             const batchData=results.flatMap(r=>r.value);
-            btn.innerText='⏳ 正在確認 Google 後台寫入...';
+            btn.innerText='⏳ 正在確認 Google 後台寫入...';syncReport(detail+'\n正在等待 Google 後台確認…');backendStarted=performance.now();
             const gasRes=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})});
             if(!gasRes.ok||(await gasRes.text()).trim()!=='success')throw new Error('後台未確認成功，請先核對商品列表再重試。');
-            batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
-            showToast(`✅ 同步完成！${batchData.length} 筆｜上傳 ${uploaded} 張｜${((performance.now()-started)/1000).toFixed(1)} 秒`);
-        }catch(e){console.error(e);alert('❌ '+(e.message||'同步失敗，請先核對後台資料'));}
-        finally{batchBusy=false;btn.innerText=originalText;btn.disabled=false;}
+            const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
+            syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
+            showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
+        }catch(e){console.error(e);syncReport('⚠️ '+(e.message||'同步失敗')+'\n已成功上傳的圖片會保留，重試可沿用。');alert('❌ '+(e.message||'同步失敗，請先核對後台資料'));}
+        finally{batchBusy=false;btn.innerText=originalText;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=false;}
     }
+    function prepareBackendPhotos(btn){return syncPipeline233(btn,true);}
+    function syncAllToBackend(btn){return syncPipeline233(btn,false);}
     function undoLastBadge(){
         if(batchBusy)return showToast('正在同步，請稍後');
         if(currentImgIndex===-1)return;

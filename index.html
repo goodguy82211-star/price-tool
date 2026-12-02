@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.3 高速同步與清空確認版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.4 日期編號與角色選單版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -100,7 +100,7 @@
 
         <div style="margin-bottom: 12px;">
             <label style="font-size: 13px; font-weight: bold; color: #4a5568;">📍 自訂代碼 (選填，預設: <span id="modal-autocode-text" style="color:#e53e3e;"></span>)</label>
-            <input type="text" id="modal-code" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 16px; box-sizing: border-box;" placeholder="留白則使用預設代碼">
+            <input type="text" id="modal-code" maxlength="12" style="width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 16px; box-sizing: border-box;" placeholder="留白則使用今日日期代碼">
         </div>
 
         <div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:bold;">商品名稱（選填，同步後台）</label><input id="modal-title" maxlength="100" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e0;border-radius:10px;" placeholder="例如 三麗鷗吊飾"></div>
@@ -132,7 +132,7 @@
     </div>
     <div class="batch-fields">
       <label>日幣價格 *<input id="batch-jpy" type="number" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
-      <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="7" placeholder="留白自動產生" oninput="refreshBatchPreview()"></label>
+      <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="12" placeholder="留白自動產生日期代碼" oninput="refreshBatchPreview()"></label>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
     <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男／女</button></div>
@@ -197,7 +197,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.3)
+        ⚡ 連線標價與推播工具 (v23.4)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -291,7 +291,8 @@
     // === 觸控式面板控制邏輯 ===
     let pendingBadge = null;
     let pendingBadgeCallback = null;
-    const commonColors = ["男", "女", "紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生", "蒙奇奇", "布丁狗", "大耳狗", "庫洛米", "Kitty", "花小兔", "帕恰狗"];
+    const extraCharacterPresets = ["美樂蒂", "酷企鵝", "貝克鴨", "可樂鈴", "大眼蛙", "兔媽媽", "漢頓", "貝奇奇", "史努比", "歐拉夫", "糊塗塔克", "熊貓", "小鼠", "兔兔", "壞貓", "麻美吉", "咪咪吉", "大嘴吉"];
+    const commonColors = ["男", "女", "紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生", "蒙奇奇", "布丁狗", "大耳狗", "庫洛米", "Kitty", "花小兔", "帕恰狗", ...extraCharacterPresets];
     
     window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('quick-colors').innerHTML = commonColors.map(c => `<span class="color-tag" onclick="toggleColor('${c}', this)">${c}</span>`).join('');
@@ -318,6 +319,7 @@
     }
 
     function openBadgeModal(x, y, autoCode, cw, ch, existingData, callback) {
+        if (!autoCode) return;
         pendingBadge = { x, y, autoCode, cw, ch, existingData };
         pendingBadgeCallback = callback;
         
@@ -342,17 +344,21 @@
         let jpy = parseInt(document.getElementById('modal-jpy').value);
         if (!jpy || jpy <= 0) return alert("⚠️ 請輸入有效的日幣金額！");
         let customCode = document.getElementById('modal-code').value.trim().toUpperCase();
-        let code = customCode || pendingBadge.autoCode;
+        if(!pendingBadge)return;
+        // 新標籤在確認時重新取得當日編號，避免跨午夜或雲端更新後使用舊預覽。
+        let code = customCode || (pendingBadge.existingData ? pendingBadge.existingData.code : getNextAvailableCode());
+        if(!code)return;
         let colors = normalizedSpecs(document.getElementById('modal-colors').value).join(',');
         if(!validSpecs(colors))return alert('款式最多 30 種，每種最多 40 字，不可換行。');
-        if(!validOrderCode(code))return alert('商品代碼須為 1–3 個英文字母加 1–4 位數字，例如 A001。');
+        if(!validOrderCode(code))return alert('商品代碼須為 YYYYMMDDAXXX（例如 20261203A001），或原有英文字母加數字格式（例如 A001）。');
         if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===code&&b!==pendingBadge.existingData)))return alert('這個代碼已用於其他標籤。多張共用請使用批次同價功能。');
         
+        if(usedCodes.has(code)&&code!==pendingBadge.existingData?.code&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
         document.getElementById('badge-input-modal').style.display = 'none';
         if (pendingBadgeCallback) {
             pendingBadgeCallback(code, jpy, colors, pendingBadge.x, pendingBadge.y, pendingBadge.cw, pendingBadge.ch);
             const badge=pendingBadge.existingData||imageFiles[currentImgIndex]?.badges.find(b=>b.code===code);
-            if(badge)badge.title=document.getElementById('modal-title').value.trim();
+            if(badge){badge.title=document.getElementById('modal-title').value.trim();rememberDailyCode234(code);}
             pendingBadge=null;pendingBadgeCallback=null;
         }
     }
@@ -362,13 +368,24 @@
     }
     function validSpecs(value){const specs=normalizedSpecs(value);return specs.length<=30&&specs.every(x=>Array.from(x).length<=40&&!/[\r\n]/.test(x));}
     function badgeVariantText(value){const a=normalizedSpecs(value);return a.length>1?'多款':Array.from(a[0]||'').slice(0,10).join('');}
-    function validOrderCode(code) { return /^[A-Z]{1,3}\d{1,4}$/.test(code); }
-    function nextCodeFrom(occupied) {
-        for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (let n=1;n<=999;n++) {
-            const code=l+String(n).padStart(3,'0');
-            if(!occupied.has(code)) { occupied.add(code); return code; }
-        }
-        throw new Error('商品代碼已用完，請自訂代碼');
+    // v23.4：台灣日期 + A001～A999；舊代碼仍可手動輸入或編輯。
+    function validOrderCode(code) { return /^(?:\d{8}A\d{3}|[A-Z]{1,3}\d{1,4})$/.test(code); }
+    function taiwanDateCode234(now = new Date()) {
+        return new Date(now.getTime()+8*60*60*1000).toISOString().slice(0,10).replace(/-/g,'');
+    }
+    function dailyHighWater234(day) {
+        try { const n=Number(localStorage.getItem('mmDailyCode234:'+day));return Number.isInteger(n)&&n>=0&&n<=999?n:0; } catch(e){return 0;}
+    }
+    function rememberDailyCode234(code) {
+        const m=String(code).match(/^(\d{8})A(\d{3})$/);if(!m)return;
+        try {localStorage.setItem('mmDailyCode234:'+m[1],String(Math.max(dailyHighWater234(m[1]),Number(m[2]))));}catch(e){}
+    }
+    function nextCodeFrom(occupied, day = taiwanDateCode234()) {
+        const prefix=day+'A';let max=dailyHighWater234(day);
+        // 以當日已存在的雲端及工作區代碼為準，不補用舊流水號。
+        for(const value of occupied){const code=String(value).toUpperCase();if(code.startsWith(prefix)&&code.length===12&&/^\d{3}$/.test(code.slice(9)))max=Math.max(max,Number(code.slice(9)));}
+        if(max>=999)throw new Error('今日 A001～A999 已用完，請勿重複使用代碼；可手動輸入其他不重複的舊格式代碼。');
+        const code=prefix+String(max+1).padStart(3,'0');occupied.add(code);return code;
     }
     function occupiedCodes(excludeGroup) {
         const used=new Set(usedCodes);
@@ -380,8 +397,8 @@
         imageFiles.forEach((im,index)=>im.badges.forEach(b=>{if(b.groupId===groupId) members.push({im,index,b});}));
         return members;
     }
-    const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其','蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗'];
-    const batchNamePresets = ['蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗'];
+    const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其','蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗', ...extraCharacterPresets];
+    const batchNamePresets = ['蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗', ...extraCharacterPresets];
     // 每張照片一個款式／商品名稱；自訂欄永遠可直接修改。
     function makeBatchChoices(kind,index,value='') {
         const isVariant=kind==='variant', options=isVariant?batchVariantPresets:batchNamePresets;
@@ -410,6 +427,7 @@
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value===(existing?.groupMode||'variants');el.disabled=!!groupId;});
         document.getElementById('batch-jpy').value=existing?.jpy||'';
         document.getElementById('batch-code').value=existing?.code||'';
+        document.getElementById('batch-code').placeholder='留白自動產生，如 '+taiwanDateCode234()+'A001';
         document.getElementById('batch-title').value=existing?.title||'';
         const list=document.getElementById('batch-photo-list');list.replaceChildren();
         eligible.forEach(({im,index})=>{
@@ -448,24 +466,25 @@
         const oldGroup=batchEditingGroup;
         if(chosen.some(x=>!imageFiles[x.index]||imageFiles[x.index].badges.some(b=>!oldGroup||b.groupId!==oldGroup)))return alert('照片已變更，請重新開啟批次設定。');
         const title=document.getElementById('batch-title').value.trim();
-        const occupied=occupiedCodes(oldGroup);
+        const occupied=occupiedCodes(oldGroup), day=taiwanDateCode234();
         let sharedCode=document.getElementById('batch-code').value.trim().toUpperCase();
         if(mode!=='separate'&&sharedCode){
-            if(!validOrderCode(sharedCode))return alert('商品代碼須為 1–3 個英文字母加 1–4 位數字，例如 A001。');
+            if(!validOrderCode(sharedCode))return alert('商品代碼須為 YYYYMMDDAXXX（例如 20261203A001），或原有英文字母加數字格式（例如 A001）。');
             if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===sharedCode&&(!oldGroup||b.groupId!==oldGroup))))return alert('這個代碼已被其他照片商品使用，請改用新代碼。');
             const previous=oldGroup&&groupMembers(oldGroup)[0]?.b.code;
             if(usedCodes.has(sharedCode)&&sharedCode!==previous&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
         }
         const groupId=mode==='separate'?null:(oldGroup||'group-'+Date.now()+'-'+(++batchSerial));
         try {
-            if(mode!=='separate'&&!sharedCode)sharedCode=nextCodeFrom(occupied);
+            if(mode!=='separate'&&!sharedCode)sharedCode=nextCodeFrom(occupied,day);
             // 先算完所有代碼再修改照片，避免半途失敗。
-            const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied):sharedCode}));
+            const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied,day):sharedCode}));
             prepared.forEach(x=>{
                 const im=imageFiles[x.index], previous=oldGroup?im.badges.find(b=>b.groupId===oldGroup):null;
                 const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):mode==='separate'?x.variant:'',title:mode==='separate'?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
                 if(previous)Object.assign(previous,badge);else im.badges.push(badge);
             });
+            prepared.forEach(x=>rememberDailyCode234(x.code));
             closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);
         }catch(e){alert(e.message);}
     }
@@ -564,16 +583,7 @@
     }
 
     function getNextAvailableCode() {
-        let localUsed = new Set(usedCodes);
-        imageFiles.forEach(imgObj => { imgObj.badges.forEach(b => { if (b.code) localUsed.add(String(b.code).toUpperCase()); }); });
-        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        for (let i = 0; i < letters.length; i++) {
-            for (let num = 1; num <= 999; num++) {
-                let code = letters[i] + num.toString().padStart(3, '0');
-                if (!localUsed.has(code)) return code; 
-            }
-        }
-        return "Z999"; 
+        try{return nextCodeFrom(occupiedCodes());}catch(e){alert(e.message);return null;}
     }
 
     function toggleSettings() {

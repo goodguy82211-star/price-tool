@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v22.9 單張至十張批次版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.1 快速選款連結版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -202,6 +202,12 @@
     <div class="copy-section">
         <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
         <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
+        <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
+        <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
+          <option value="quick" selected>🎀 精簡選款（每項商品一條連結）</option>
+          <option value="legacy">原版款式直連（每款各自連結）</option>
+        </select>
+        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">精簡選款請先同步商品至 Google 後台，再分享文案。客戶開啟選款頁後，點選款式並送出 LINE 訊息。</p>
         <button class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
     </div>
 
@@ -449,7 +455,7 @@
         return [...byCode.values()];
     }
     function makeOrderUrl(oaId,msg){return 'https://line.me/R/oaMessage/'+encodeURIComponent(oaId)+'/?'+encodeURIComponent(msg);}
-    function buildLineCopy(oaId,greeting,entries){
+    function buildLegacyLineCopy(oaId,greeting,entries){
         // 原創品牌文案；保留後端可辨識的喊單格式與原本單張款式選單。
         const blocks=entries.map(({b,code,groupId})=>{
             const specs=normalizedSpecs(b.colors);
@@ -462,6 +468,18 @@
             }
             lines.push('','🐾 開啟 LINE 後，送出預填訊息即可登記。');
             return lines.join('\n');
+        });
+        return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
+    }
+    const QUICK_ORDER_SITE = 'https://goodguy82211-star.github.io/my-website/';
+    const QUICK_ORDER_OA = '@798igrjf';
+    function buildLineCopy(oaId,greeting,entries,mode='quick'){
+        if(mode==='legacy')return buildLegacyLineCopy(oaId,greeting,entries);
+        if(oaId.toLowerCase()!==QUICK_ORDER_OA.toLowerCase())throw new Error('快速選款頁使用小魔丸官方 LINE '+QUICK_ORDER_OA+'。請核對系統設定，或改選原版款式直連。');
+        const blocks=entries.map(({b,code})=>{
+            const specs=normalizedSpecs(b.colors);
+            const url=new URL(QUICK_ORDER_SITE);url.searchParams.set('q',code);
+            return ['🌸 小魔丸｜日本連線選物',b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🎀 '+(specs.length?'點我選款下單':'點我下單'),url.href].join('\n');
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }
@@ -703,7 +721,7 @@
         if(!oaId.startsWith('@'))oaId='@'+oaId;
         try{
             const entries=collectProductEntries();if(!entries.length)return alert('⚠️ 目前尚未為任何圖片打上標籤代碼！');
-            const text=buildLineCopy(oaId,document.getElementById('promo-text').value.trim(),entries);
+            const text=buildLineCopy(oaId,document.getElementById('promo-text').value.trim(),entries,document.getElementById('line-copy-mode').value);
             const field=document.getElementById('final-copy-text');field.value=text;document.getElementById('text-export-modal').style.display='flex';
             if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>showToast('✅ 文案已成功複製！')).catch(()=>field.select());else field.select();
         }catch(e){alert(e.message);}

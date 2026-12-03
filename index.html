@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.4 日期編號與角色選單版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.5 精簡文案版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -197,7 +197,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.4)
+        ⚡ 連線標價與推播工具 (v23.5)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -506,14 +506,13 @@
         // 原創品牌文案；保留後端可辨識的喊單格式與原本單張款式選單。
         const blocks=entries.map(({b,code,groupId})=>{
             const specs=normalizedSpecs(b.colors);
-            const lines=['🌸 小魔丸｜日本連線選物',b.title||('連線商品 '+code),'♡ 連線價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
+            const lines=[b.title||('連線商品 '+code),'♡ 連線價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
             if(specs.length){
-                lines.push('','喜歡哪一款？請選擇下方連結');
+                lines.push('','🎀 點我選款下單｜🐾 開啟 LINE 後，送出預填訊息即可登記。');
                 specs.forEach(spec=>{const display=spec==='男'?'男款':spec==='女'?'女款':spec;lines.push('','୨୧ '+display,makeOrderUrl(oaId,`${code} +1 ${spec}`));});
             }else{
-                lines.push('','୨୧ 我想訂購',makeOrderUrl(oaId,`${code} +1`));
+                lines.push('','୨୧ 我想訂購｜🐾 開啟 LINE 後，送出預填訊息即可登記。',makeOrderUrl(oaId,`${code} +1`));
             }
-            lines.push('','🐾 開啟 LINE 後，送出預填訊息即可登記。');
             return lines.join('\n');
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
@@ -526,7 +525,7 @@
         const blocks=entries.map(({b,code})=>{
             const specs=normalizedSpecs(b.colors);
             const url=new URL(QUICK_ORDER_SITE);url.searchParams.set('q',code);
-            return ['🌸 小魔丸｜日本連線選物',b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🎀 '+(specs.length?'點我選款下單':'點我下單'),url.href].join('\n');
+            return [b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🎀 '+(specs.length?'點我選款下單':'點我下單')+'｜🐾 開啟 LINE 後，送出預填訊息即可登記。',url.href].join('\n');
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }

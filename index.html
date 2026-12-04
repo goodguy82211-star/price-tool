@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.1 黑銀立體標籤版｜相容 GAS v23.9)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.2 極簡狗掌短網址版｜黑銀標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -156,6 +156,8 @@
         <span class="close-modal-btn" onclick="document.getElementById('text-export-modal').style.display='none'">×</span>
         <h3 style="margin: 0 0 15px 0; color: #132c4d; font-size: 18px; text-align: center;">💬 LINE 推播文案已生成</h3>
         <textarea id="final-copy-text" style="width: 100%; height: 300px; padding: 10px; border-radius: 10px; border: 1px solid #c6d4e1; font-family: inherit; font-size: 14px; resize: none;" readonly></textarea>
+        <p id="short-export-status" role="status" style="font-size:13px;white-space:pre-line;color:#4a5568;margin:8px 0;"></p>
+        <button class="btn btn-warning" type="button" style="width:100%;margin-top:8px;" onclick="copyPreparedLineText242()">📋 複製文案</button>
         <button class="btn btn-success" style="width: 100%; margin-top: 15px;" onclick="document.getElementById('text-export-modal').style.display='none'">✅ 完成</button>
     </div>
 </div>
@@ -203,7 +205,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.1)
+        ⚡ 連線標價與推播工具 (v24.2)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -228,11 +230,13 @@
         <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
         <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
         <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
-          <option value="quick" selected>🎀 精簡選款（每項商品一條連結）</option>
+          <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
+          <option value="quick">🎀 精簡選款（每項商品一條連結）</option>
           <option value="legacy">原版款式直連（每款各自連結）</option>
         </select>
-        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">精簡選款請先同步商品至 Google 後台，再分享文案。客戶開啟選款頁後，點選款式並送出 LINE 訊息。</p>
-        <button class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
+        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
+        <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
+        <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -799,16 +803,66 @@
     }
 
     // === LINE 推播文案產生 (支援顏色互動判斷) ===
-    function generateLineCopy() {
+    // v24.2：短網址僅用於公開選款頁，保留原版兩種模式；不更動下單內容。
+    const shortCacheKey242='littleMagicShortLinksV242';
+    const shortUrlPattern242=/^https:\/\/is\.gd\/[A-Za-z0-9_]{5,30}$/;
+    function originalQuickUrl242(code){const u=new URL(QUICK_ORDER_SITE);u.searchParams.set('q',code);return u.href;}
+    function readShortCache242(){
+        try{const v=JSON.parse(localStorage.getItem(shortCacheKey242)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return {};}
+    }
+    function saveShortCache242(cache){try{localStorage.setItem(shortCacheKey242,JSON.stringify(Object.fromEntries(Object.entries(cache).slice(-1500))));}catch(e){}}
+    function buildShortLineCopy242(greeting,entries,links){
+        const blocks=entries.map(({b,code})=>[b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🐾 '+(normalizedSpecs(b.colors).length?'選款下單':'直接下單')+' '+(links.get(code)||originalQuickUrl242(code))].join('\n'));
+        return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
+    }
+    async function resolveShortLinks242(entries,secret,onProgress){
+        const cache=readShortCache242(),links=new Map(),pending=[];let note='';
+        for(const {code} of entries){const key=originalQuickUrl242(code),saved=cache[key];if(typeof saved==='string'&&shortUrlPattern242.test(saved))links.set(code,saved);else pending.push(code);}
+        if(pending.length&&!secret)note='尚未設定代傳驗證碼，未縮短的商品沿用原網址。';
+        if(secret)for(let i=0;i<pending.length;i+=10){
+            const codes=pending.slice(i,i+10);onProgress('正在取得短網址… '+links.size+'/'+entries.length);
+            try{
+                const r=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'shortLinksV242',relaySecret:secret,codes})},30000,async res=>({ok:res.ok,text:await res.text()}));
+                const data=JSON.parse(r.text);if(!r.ok||!data.ok||!Array.isArray(data.results))throw Error('短網址服務未確認');
+                for(const item of data.results){if(codes.includes(item.code)&&typeof item.url==='string'&&shortUrlPattern242.test(item.url)){links.set(item.code,item.url);cache[originalQuickUrl242(item.code)]=item.url;}}
+                saveShortCache242(cache);
+                if(data.stop){note='短網址服務忙碌或暫停，未縮短的商品沿用原網址。';break;}
+            }catch(e){note='短網址服務暫時無法使用（或 GAS 尚未更新），未縮短的商品沿用原網址。';break;}
+        }
+        return {links,note:note|| (links.size<entries.length?'部分短網址未取得，已沿用原網址。':'')};
+    }
+    function showLineExport242(text,note){
+        const field=document.getElementById('final-copy-text');field.value=text;
+        document.getElementById('short-export-status').textContent=note||'';
+        document.getElementById('text-export-modal').style.display='flex';
+    }
+    async function copyPreparedLineText242(){
+        const field=document.getElementById('final-copy-text');
+        try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(field.value);showToast('✅ 文案已成功複製！');}
+        catch(e){field.focus();field.select();field.setSelectionRange(0,field.value.length);showToast('請長按選取文字，手動複製文案');}
+    }
+    async function generateLineCopy() {
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         let oaId=document.getElementById('line-oa-id').value.trim();
         if(!oaId){toggleSettings();return alert('⚠️ 請先在設定面板中輸入您的 LINE 官方帳號 ID');}
         if(!oaId.startsWith('@'))oaId='@'+oaId;
+        const btn=document.getElementById('generate-line-copy-btn'),status=document.getElementById('short-copy-status');
+        const mode=document.getElementById('line-copy-mode').value,greeting=document.getElementById('promo-text').value.trim();
+        status.textContent='';
         try{
             const entries=collectProductEntries();if(!entries.length)return alert('⚠️ 目前尚未為任何圖片打上標籤代碼！');
-            const text=buildLineCopy(oaId,document.getElementById('promo-text').value.trim(),entries,document.getElementById('line-copy-mode').value);
-            const field=document.getElementById('final-copy-text');field.value=text;document.getElementById('text-export-modal').style.display='flex';
-            if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>showToast('✅ 文案已成功複製！')).catch(()=>field.select());else field.select();
+            if(mode!=='short'){showLineExport242(buildLineCopy(oaId,greeting,entries,mode),'');return copyPreparedLineText242();}
+            if(oaId.toLowerCase()!==QUICK_ORDER_OA.toLowerCase())throw Error('快速選款頁使用小魔丸官方 LINE '+QUICK_ORDER_OA+'。請核對系統設定，或改選原版款式直連。');
+            batchBusy=true;btn.disabled=true;
+            const epoch=sessionEpoch,secret=relayInput238.value.trim();
+            const result=await resolveShortLinks242(entries,secret,t=>status.textContent=t);
+            if(epoch!==sessionEpoch)return;
+            const summary='短網址 '+result.links.size+'/'+entries.length+' 筆'+(result.note?'｜'+result.note:'')+'。LINE 網址預覽由 LINE 控制。';
+            status.textContent=summary;
+            showLineExport242(buildShortLineCopy242(greeting,entries,result.links),summary+'\n若手機未自動複製，請按下方「複製文案」。');
+            await copyPreparedLineText242();
         }catch(e){alert(e.message);}
+        finally{batchBusy=false;btn.disabled=false;}
     }
 
     function getPointerPos(e) {

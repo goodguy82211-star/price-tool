@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.9 雙圖床備援版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.1 黑銀立體標籤版｜相容 GAS v23.9)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -203,7 +203,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.9)
+        ⚡ 連線標價與推播工具 (v24.1)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -819,15 +819,31 @@
         return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
     }
 
+    // v24.1：畫面繪製與拖曳／雙擊共用相同尺寸計算。
+    function metalBadgeLayout241(code,twd,variant,cw=0,ch=0) {
+        const spec=badgeVariantText(variant);
+        const parts=[String(code||'UNKNOWN'),...(spec?[spec]:[]),'NT$'+twd];
+        const fontStack='"Arial", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
+        const sf=Number(document.getElementById('size-slider').value)||25;
+        let fs=Math.max(14,Math.round(canvas.width/1000*sf*1.5));
+        function measure(){
+            ctx.font=`bold ${fs}px ${fontStack}`;
+            return parts.map(p=>ctx.measureText(p).width);
+        }
+        ctx.save();
+        let widths=measure();
+        let total=()=>widths.reduce((a,b)=>a+b,0)+(parts.length-1)*fs*0.93;
+        // 較長的日期編號或款式亦可完整顯示；極大滑桿設定仍留在畫布寬度內。
+        const limit=Math.max(1,canvas.width*0.96);
+        if(total()+fs*2.7>limit){fs=Math.max(1,Math.floor(fs*limit/(total()+fs*2.7)));widths=measure();}
+        ctx.restore();
+        const w=Math.max(total()+fs*2.7,Number(cw||0)+ (cw?fs*0.8:0));
+        const h=Math.max(fs*2.55,Number(ch||0)+(ch?fs*0.8:0));
+        return {parts,widths,fs,fontStack,w,h,textWidth:total(),depth:fs*0.22};
+    }
     function getBadgeHitbox(b) {
-        let displayCode = b.code ? b.code : "UNKNOWN";
-        let text = `${displayCode}${badgeVariantText(b.variant) ? " "+badgeVariantText(b.variant) : ""} NT$${b.twd}`;
-        let sf = document.getElementById('size-slider').value;
-        let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
-        ctx.font = `bold ${fontSize}px sans-serif`;
-        let textWidth = ctx.measureText(text).width;
-        let finalBoxWidth = Math.max(textWidth + fontSize * 3, b.cw || 0); let finalBoxHeight = Math.max(fontSize * 2.5, b.ch || 0);
-        return { left: b.x - finalBoxWidth / 2, right: b.x + finalBoxWidth / 2, top: b.y - finalBoxHeight / 2, bottom: b.y + finalBoxHeight / 2 };
+        const m=metalBadgeLayout241(b.code,b.twd,b.variant??b.colors,b.cw,b.ch);
+        return {left:b.x-m.w/2,right:b.x+m.w/2,top:b.y-m.h/2,bottom:b.y+m.h/2+m.depth};
     }
 
     // 觸控雙擊修改
@@ -920,71 +936,64 @@
         if (currentImgIndex === -1) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height); 
         ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); 
-        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant); });
+        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant ?? b.colors); });
     }
 
-    function drawHeart(ctx, x, y, size, rotationDeg = 0) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(rotationDeg * Math.PI / 180); ctx.scale(size/100, size/100);
-        ctx.beginPath(); ctx.moveTo(50, 30); ctx.bezierCurveTo(50, -10, 0, -10, 0, 30); ctx.bezierCurveTo(0, 60, 50, 85, 50, 100);
-        ctx.bezierCurveTo(50, 85, 100, 60, 100, 30); ctx.bezierCurveTo(100, -10, 50, -10, 50, 30);
-        ctx.fillStyle = "#b73229"; ctx.fill(); ctx.restore();
-    }
-    function drawPaw(ctx, x, y, size, rotationDeg = 0) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(rotationDeg * Math.PI / 180); ctx.scale(size/100, size/100); ctx.fillStyle = "#5c4033"; 
-        ctx.beginPath(); ctx.ellipse(50, 70, 22, 18, 0, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(25, 45, 10, 14, -Math.PI/6, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(40, 25, 10, 14, -Math.PI/12, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(60, 25, 10, 14, Math.PI/12, 0, Math.PI*2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(75, 45, 10, 14, Math.PI/6, 0, Math.PI*2); ctx.fill(); ctx.restore();
-    }
-
-    function drawPriceBadge(x, y, code, jpy, twd, cw = 0, ch = 0, variant = "") {
+    // v24.1：黑銀切角立體金屬標籤；完全由 Canvas 即時繪製，無外部圖檔依賴。
+    function drawPriceBadge(x,y,code,jpy,twd,cw=0,ch=0,variant="") {
+        const m=metalBadgeLayout241(code,twd,variant,cw,ch);
+        const {fs,w,h,depth}=m, l=x-w/2, t=y-h/2;
+        const cut=Math.min(fs*0.74,h*0.27,w*0.15);
         ctx.save();
-        let displayCode = code ? code : "UNKNOWN"; let text = `${displayCode}${badgeVariantText(variant) ? " "+badgeVariantText(variant) : ""} NT$${twd}`;
-        let sf = document.getElementById('size-slider').value;
-        let fontSize = Math.max(14, Math.round((canvas.width / 1000) * sf * 1.5));
-        let fontStack = "'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', 'Marker Felt', sans-serif";
-        ctx.font = `bold ${fontSize}px ${fontStack}`;
-        let textWidth = ctx.measureText(text).width;
-        let paddingX = fontSize * 1.5; let paddingY = fontSize * 1.0;
-        let finalBoxWidth = Math.max(textWidth + paddingX * 2.2, cw); let finalBoxHeight = Math.max(fontSize + paddingY * 1.5, ch);
-        
-        let left = x - finalBoxWidth / 2; let top = y - finalBoxHeight / 2;
-        let holeX = left + finalBoxWidth - fontSize * 1.2; let holeY = top + finalBoxHeight / 2;
-        let eyeletRadius = fontSize * 0.35;
-
-        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius); ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
-        ctx.lineWidth = Math.max(3, fontSize * 0.2); ctx.strokeStyle = "#c0a887"; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(holeX, holeY - eyeletRadius); ctx.bezierCurveTo(holeX + fontSize*3, holeY - fontSize*1.5, holeX + fontSize*4, holeY + fontSize*0.5, holeX, holeY + eyeletRadius);
-        ctx.lineWidth = Math.max(3, fontSize * 0.2); ctx.strokeStyle = "#7a5c40"; ctx.setLineDash([fontSize * 0.3, fontSize * 0.3]); ctx.stroke(); ctx.setLineDash([]); 
-
-        ctx.shadowColor = "rgba(0, 0, 0, 0.4)"; ctx.shadowBlur = fontSize * 0.4; ctx.shadowOffsetY = fontSize * 0.2; ctx.fillStyle = "#d3b38c"; 
-        ctx.beginPath(); let sX = finalBoxWidth / 8; let sY = finalBoxHeight / 5; let v = fontSize * 0.1; 
-        ctx.moveTo(left, top); ctx.lineTo(left + sX*1, top + v); ctx.lineTo(left + sX*2, top - v); ctx.lineTo(left + sX*3, top + v); ctx.lineTo(left + sX*4, top - v);
-        ctx.lineTo(left + sX*5, top + v); ctx.lineTo(left + sX*6, top - v); ctx.lineTo(left + sX*7, top + v); ctx.lineTo(left + finalBoxWidth, top);
-        ctx.lineTo(left + finalBoxWidth - v, top + sY*1); ctx.lineTo(left + finalBoxWidth + v, top + sY*2); ctx.lineTo(left + finalBoxWidth - v, top + sY*3); ctx.lineTo(left + finalBoxWidth + v, top + sY*4);
-        ctx.lineTo(left + finalBoxWidth, top + finalBoxHeight); ctx.lineTo(left + sX*7, top + finalBoxHeight - v); ctx.lineTo(left + sX*6, top + finalBoxHeight + v);
-        ctx.lineTo(left + sX*5, top + finalBoxHeight - v); ctx.lineTo(left + sX*4, top + finalBoxHeight + v); ctx.lineTo(left + sX*3, top + finalBoxHeight - v); ctx.lineTo(left + sX*2, top + finalBoxHeight + v);
-        ctx.lineTo(left + sX*1, top + finalBoxHeight - v); ctx.lineTo(left, top + finalBoxHeight); ctx.lineTo(left + v, top + sY*4); ctx.lineTo(left - v, top + sY*3);
-        ctx.lineTo(left + v, top + sY*2); ctx.lineTo(left - v, top + sY*1); ctx.closePath(); ctx.fill();
-
-        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.strokeStyle = "rgba(92, 64, 51, 0.2)"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius * 1.6, 0, Math.PI * 2); ctx.fillStyle = "#c2a478"; ctx.fill(); ctx.lineWidth = Math.max(1, fontSize * 0.05); ctx.strokeStyle = "#8b7152"; ctx.stroke();
-        
-        ctx.save(); ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); ctx.restore();
-        ctx.beginPath(); ctx.arc(holeX, holeY, eyeletRadius, 0, Math.PI * 2); ctx.lineWidth = Math.max(1, fontSize * 0.1); ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.stroke();
-
-        drawHeart(ctx, holeX - fontSize * 1.3, holeY - fontSize * 0.3, fontSize * 0.35, -15);
-        drawPaw(ctx, holeX - fontSize * 0.9, holeY + fontSize * 0.6, fontSize * 0.5, -20);
-        drawPaw(ctx, holeX - fontSize * 0.2, holeY + fontSize * 0.9, fontSize * 0.4, 15);
-
-        let textStartX = left + (finalBoxWidth - fontSize * 1.2) / 2; let textStartY = top + (finalBoxHeight - fontSize) / 2 + fontSize * 0.05; 
-        ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#462e1b"; ctx.font = `bold ${fontSize}px ${fontStack}`; ctx.fillText(text, textStartX, textStartY);
+        function path(inset=0,dy=0){
+            const L=l+inset,T=t+inset+dy,R=l+w-inset,B=t+h-inset+dy;
+            const k=Math.max(fs*0.15,cut-inset*0.55);
+            ctx.beginPath();ctx.moveTo(L+k,T);ctx.lineTo(R-k,T);ctx.lineTo(R,T+k);ctx.lineTo(R,B-k);
+            ctx.lineTo(R-k,B);ctx.lineTo(L+k,B);ctx.lineTo(L,B-k);ctx.lineTo(L,T+k);ctx.closePath();
+        }
+        function grad(y1,y2,stops){const g=ctx.createLinearGradient(0,y1,0,y2);stops.forEach(([p,c])=>g.addColorStop(p,c));return g;}
+        function layer(inset,dy,stops){path(inset,dy);ctx.fillStyle=grad(t+inset+dy,t+h-inset+dy,stops);ctx.fill();}
+        // 厚實霧黑底座與浮起陰影。
+        ctx.shadowColor='rgba(0,0,0,0.72)';ctx.shadowBlur=fs*0.38;ctx.shadowOffsetY=fs*0.26;
+        layer(0,depth,[[0,'#343434'],[0.6,'#131313'],[1,'#080808']]);
+        ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+        // 石墨黑外框、銀灰外緣、黑色凹槽。
+        layer(0,0,[[0,'#858585'],[0.13,'#323232'],[0.5,'#141414'],[0.84,'#252525'],[1,'#050505']]);
+        layer(fs*0.12,0,[[0,'#171717'],[0.35,'#262626'],[0.8,'#111111'],[1,'#3c3c3c']]);
+        layer(fs*0.27,0,[[0,'#f9f9f9'],[0.12,'#c5c5c5'],[0.25,'#737373'],[0.49,'#dfdfdf'],[0.74,'#777777'],[0.90,'#fafafa'],[1,'#a8a8a8']]);
+        // 鏡面銀邊內側陰影與亮銀白底面。
+        layer(fs*0.43,0,[[0,'#656565'],[0.12,'#bfbfbf'],[0.28,'#eeeeee'],[0.76,'#ededed'],[1,'#ffffff']]);
+        layer(fs*0.51,0,[[0,'#c3c3c3'],[0.19,'#f2f2f2'],[0.53,'#e0e0e0'],[0.86,'#f5f5f5'],[1,'#bcbcbc']]);
+        // 水平光澤令銀白面板具有金屬層次，文字區仍保持高對比。
+        ctx.save();path(fs*0.51,0);ctx.clip();
+        const sheen=ctx.createLinearGradient(l,t,l+w,t);
+        [[0,'rgba(30,30,30,.12)'],[.2,'rgba(255,255,255,.25)'],[.48,'rgba(255,255,255,.08)'],[.7,'rgba(0,0,0,.065)'],[.88,'rgba(255,255,255,.18)'],[1,'rgba(0,0,0,.09)']].forEach(([p,c])=>sheen.addColorStop(p,c));
+        ctx.fillStyle=sheen;ctx.fillRect(l,t,w,h);ctx.restore();
+        // 細窄高光，與金屬切角相呼應。
+        ctx.lineWidth=Math.max(.65,fs*.035);ctx.strokeStyle='rgba(255,255,255,.85)';path(fs*.29,0);ctx.stroke();
+        ctx.strokeStyle='rgba(20,20,20,.35)';path(fs*.51,0);ctx.stroke();
+        ctx.font=`bold ${fs}px ${m.fontStack}`;ctx.textAlign='left';ctx.textBaseline='middle';
+        let tx=x-m.textWidth/2;
+        const ty=y+fs*.015;
+        m.parts.forEach((part,i)=>{
+            // 淺色下緣及深色字面，模擬立體壓印字。
+            ctx.fillStyle='#ffffff';ctx.fillText(part,tx,ty+fs*.045);
+            ctx.fillStyle='#111111';ctx.fillText(part,tx,ty);
+            tx+=m.widths[i];
+            if(i<m.parts.length-1){
+                const sx=tx+fs*.465;
+                ctx.fillStyle='#818181';ctx.fillRect(sx-fs*.025,y-fs*.62,Math.max(.7,fs*.05),fs*1.24);
+                ctx.fillStyle='#ffffff';ctx.fillRect(sx+fs*.025,y-fs*.62,Math.max(.5,fs*.025),fs*1.24);
+                tx+=fs*.93;
+            }
+        });
         ctx.restore();
     }
 
     // v23.3 — 雲端圖片分級壓縮，選擇性預上傳，保持匯出標價圖畫質與原本 GAS API。
     function uploadFingerprint(entry,quality){
         const members=entry.groupId?entry.members:[{index:entry.members[0].index,im:entry.members[0].im}];
-        return JSON.stringify(['v237',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
+        return JSON.stringify(['v241-metal',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
     }
     function uploadProfile(quality,count){
         if(quality==='detail') return {edge:count>1?1500:960,min:count>1?1200:800,quality:0.76,target:(count>1?260:130)*1024};

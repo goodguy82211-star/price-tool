@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.5 精簡文案版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.7 圖片上傳修正版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -186,6 +186,12 @@
             <label style="font-weight: bold; color: #132c4d; display: block; margin-bottom: 8px; font-size: 14px;">🟢 您的 LINE 官方帳號 ID：</label>
             <input type="text" id="line-oa-id" placeholder="例如：@798igrjf (需包含@)" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e0;">
         </div>
+        <div style="background:#eef3f8;padding:12px;border-radius:10px;margin-bottom:12px;">
+            <label for="imgbb-key-override" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;">ImgBB API Key（僅在原金鑰失效時更換）</label>
+            <input id="imgbb-key-override" type="password" autocomplete="off" spellcheck="false" placeholder="留白不變更原設定" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #c6d4e1;border-radius:8px;">
+            <button type="button" class="btn btn-dark" style="width:100%;margin-top:8px;" onclick="saveUploadKey237()">儲存圖片金鑰（僅此裝置）</button>
+            <p style="font-size:12px;line-height:1.5;margin:6px 0 0;">不會同步至 Google 試算表；請勿公開分享標價工具或金鑰。若儲存失敗，請使用一般瀏覽器。</p>
+        </div>
         <div class="rate-group"><label>區間 1</label><span>日幣 ≤ <input type="number" id="r1-lim" value="1000"></span><span>倍數 <input type="number" step="0.01" id="r1-rate" value="0.30"></span></div>
         <div class="rate-group"><label>區間 2</label><span>日幣 ≤ <input type="number" id="r2-lim" value="2000"></span><span>倍數 <input type="number" step="0.01" id="r2-rate" value="0.27"></span></div>
         <div class="rate-group"><label>區間 3</label><span>日幣 ≤ <input type="number" id="r3-lim" value="5000"></span><span>倍數 <input type="number" step="0.01" id="r3-rate" value="0.25"></span></div>
@@ -197,7 +203,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.5)
+        ⚡ 連線標價與推播工具 (v23.7)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -251,6 +257,11 @@
             <option value="detail">清晰模式（細節／合併圖）</option>
         </select>
         <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:8px 0;">只影響後台商品照片，不影響儲存或複製的標價圖。可先上傳圖片，再按正式同步，減少最後等待時間。</p>
+        <label for="upload-transport" style="display:block;font-weight:bold;font-size:13px;margin:10px 0 5px;">圖片傳輸方式</label>
+        <select id="upload-transport" style="width:100%;padding:10px;border:1px solid #c6d4e1;border-radius:8px;background:white;font:inherit;box-sizing:border-box;margin-bottom:10px;">
+            <option value="auto" selected>自動（高速優先，失敗時相容備援）</option>
+            <option value="base64">相容模式（Base64）</option>
+        </select>
         <button id="preupload-btn" type="button" class="btn btn-dark" style="width:100%;" onclick="prepareBackendPhotos(this)">⚡ 預先上傳圖片（不建檔）</button>
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
@@ -966,99 +977,184 @@
     // v23.3 — 雲端圖片分級壓縮，選擇性預上傳，保持匯出標價圖畫質與原本 GAS API。
     function uploadFingerprint(entry,quality){
         const members=entry.groupId?entry.members:[{index:entry.members[0].index,im:entry.members[0].im}];
-        return JSON.stringify(['v233',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
+        return JSON.stringify(['v237',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
     }
     function uploadProfile(quality,count){
         if(quality==='detail') return {edge:count>1?1500:960,min:count>1?1200:800,quality:0.76,target:(count>1?260:130)*1024};
         return {edge:count>4?1200:count>1?960:720,min:count>4?1000:count>1?800:600,quality:0.62,target:(count>4?180:count>1?120:65)*1024};
     }
-    function compressedUploadBlob(source,quality,count){
+    // v23.7: JPEG 編碼備援、分段診斷、有限重試與相容模式。僅修改圖片同步流程。
+    const UPLOAD_KEY_STORAGE_237='littleMagicImgbbKeyV237';
+    let uploadKeyOverride237='';
+    try{uploadKeyOverride237=localStorage.getItem(UPLOAD_KEY_STORAGE_237)||'';}catch(e){}
+    function saveUploadKey237(){
+        if(batchBusy)return showToast('請先完成目前同步');
+        const input=document.getElementById('imgbb-key-override'),key=input.value.trim();
+        if(!key)return showToast('未輸入新金鑰，原設定不變');
+        if(!/^[A-Za-z0-9_-]{16,128}$/.test(key))return alert('金鑰格式不正確，請核對 ImgBB API Key。');
+        try{localStorage.setItem(UPLOAD_KEY_STORAGE_237,key);}catch(e){return alert('此瀏覽器無法儲存設定，請改用一般瀏覽器。');}
+        uploadKeyOverride237=key;input.value='';showToast('✅ 圖片金鑰已儲存於此裝置');
+    }
+    function safeUploadMessage237(value){
+        let t=String(value||'');
+        [IMGBB_API_KEY,uploadKeyOverride237].filter(Boolean).forEach(k=>{t=t.split(k).join('[已隱藏金鑰]');});
+        return t.replace(/https?:\/\/[^\s]+/gi,'[網址已隱藏]').replace(/[\r\n\t]+/g,' ').slice(0,180);
+    }
+    function uploadError237(message,kind,status=0,retryAfter=0){const e=new Error(message);e.kind=kind;e.httpStatus=status;e.retryAfter=retryAfter;return e;}
+    function encodeJpeg237(cv,q){
+        return new Promise((resolve,reject)=>{
+            let done=false,timer;
+            function finish(blob){if(done)return;done=true;clearTimeout(timer);resolve(blob);}
+            function fallback(){
+                if(done)return;
+                try{
+                    const data=cv.toDataURL('image/jpeg',q);
+                    if(!/^data:image\/jpeg;base64,/i.test(data))throw Error('JPEG 格式無法輸出');
+                    const raw=atob(data.split(',')[1]),bytes=new Uint8Array(raw.length);
+                    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+                    if(!bytes.length)throw Error('圖片內容為空');
+                    finish(new Blob([bytes],{type:'image/jpeg'}));
+                }catch(e){done=true;clearTimeout(timer);reject(uploadError237('圖片 JPEG 編碼失敗：'+safeUploadMessage237(e.message),'encode'));}
+            }
+            timer=setTimeout(fallback,5000);
+            try{if(typeof cv.toBlob!=='function')return fallback();cv.toBlob(b=>b&&b.size&&b.type==='image/jpeg'?finish(b):fallback(),'image/jpeg',q);}catch(e){fallback();}
+        });
+    }
+    async function compressedUploadBlob(source,quality,count){
         const profile=uploadProfile(quality,count),out=document.createElement('canvas');
-        const scale=Math.min(1,profile.edge/source.width,profile.edge/source.height);
-        out.width=Math.max(1,Math.round(source.width*scale));out.height=Math.max(1,Math.round(source.height*scale));
-        const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(source,0,0,out.width,out.height);
-        // 立即取得獨立畫布快照；後續切換照片不會影響內容。
-        const encode=(cv,q)=>new Promise((resolve,reject)=>cv.toBlob(b=>b&&b.size?resolve(b):reject(Error('圖片壓縮失敗')),'image/jpeg',q));
-        return (async()=>{
-            let blob=await encode(out,profile.quality);
-            if(blob.size>profile.target){
-                const retry=await encode(out,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;
-            }
+        try{
+            if(!source.width||!source.height)throw uploadError237('圖片尺寸為零，請重新匯入該照片','encode');
+            const scale=Math.min(1,profile.edge/source.width,profile.edge/source.height);
+            out.width=Math.max(1,Math.round(source.width*scale));out.height=Math.max(1,Math.round(source.height*scale));
+            const c=out.getContext('2d');if(!c)throw uploadError237('手機無法配置圖片畫布，請減少照片數量','encode');
+            c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(source,0,0,out.width,out.height);
+            let blob=await encodeJpeg237(out,profile.quality);
+            if(blob.size>profile.target){const retry=await encodeJpeg237(out,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;}
             if(blob.size>profile.target&&Math.max(out.width,out.height)>profile.min){
-                const small=document.createElement('canvas'),r=Math.max(profile.min/Math.max(out.width,out.height),0.83);
-                small.width=Math.max(1,Math.round(out.width*r));small.height=Math.max(1,Math.round(out.height*r));small.getContext('2d').drawImage(out,0,0,small.width,small.height);
-                const retry=await encode(small,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;
-                small.width=small.height=1;
+                const small=document.createElement('canvas');
+                try{const r=Math.max(profile.min/Math.max(out.width,out.height),0.83);small.width=Math.max(1,Math.round(out.width*r));small.height=Math.max(1,Math.round(out.height*r));small.getContext('2d').drawImage(out,0,0,small.width,small.height);const retry=await encodeJpeg237(small,Math.max(0.46,profile.quality-0.12));if(retry.size<blob.size)blob=retry;}
+                finally{small.width=small.height=1;}
             }
+            if(!blob.size||blob.size>32*1024*1024)throw uploadError237('壓縮後圖片大小不合法','encode');
             return blob;
-        })().finally(()=>{out.width=out.height=1;});
+        }finally{out.width=out.height=1;}
     }
     function syncReport(text){document.getElementById('sync-report').textContent=text;}
     function seconds233(ms){return (ms/1000).toFixed(1)+' 秒';}
     function uploadTasks233(entries,quality){
-        const tasks=new Map(),originalIndex=currentImgIndex;
+        const tasks=new Map();
+        entries.forEach(entry=>{
+            const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
+            if(!tasks.has(key)){
+                const fingerprint=uploadFingerprint(entry,quality),cached=uploadedPhotoCache.get(key);
+                tasks.set(key,{key,fingerprint,cached:cached&&cached.fingerprint===fingerprint?cached:null,entry,entries:[]});
+            }
+            tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||''});
+        });return [...tasks.values()];
+    }
+    function prepareUploadBlob237(task,quality){
+        const entry=task.entry;
+        if(entry.groupId){const composite=renderGroupComposite(entry.members);try{return compressedUploadBlob(composite,quality,entry.members.length);}finally{composite.width=composite.height=1;}}
+        const originalIndex=currentImgIndex;
+        try{const index=entry.members[0].index,im=imageFiles[index].imgElement;currentImgIndex=index;canvas.width=im.width;canvas.height=im.height;redrawCanvas();return compressedUploadBlob(canvas,quality,1);}
+        finally{if(originalIndex>=0)switchImage(originalIndex);}
+    }
+    function blobBase64237(blob){return new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>{const result=String(reader.result||'');const comma=result.indexOf(',');if(comma<0||!result.slice(comma+1))reject(uploadError237('Base64 轉換失敗','encode'));else resolve(result.slice(comma+1));};reader.onerror=reader.onabort=()=>reject(uploadError237('Base64 圖片讀取失敗','encode'));reader.readAsDataURL(blob);
+    });}
+    const sleep237=ms=>new Promise(r=>setTimeout(r,ms));
+    async function fetchTimed237(url,options,timeout,read){
+        const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
+        try{const response=await fetch(url,{...options,signal:controller.signal});return await read(response);}
+        finally{clearTimeout(timer);}
+    }
+    async function imgRequest237(blob,transport,key){
+        const form=new FormData();
+        if(transport==='base64')form.append('image',await blobBase64237(blob));else form.append('image',blob,'product.jpg');
         try{
-            entries.forEach(entry=>{
-                const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
-                if(!tasks.has(key)){
-                    const fingerprint=uploadFingerprint(entry,quality),cached=uploadedPhotoCache.get(key);
-                    const hit=cached&&cached.fingerprint===fingerprint?cached:null;
-                    let blobPromise=null;
-                    if(!hit){
-                        if(entry.groupId){const composite=renderGroupComposite(entry.members);blobPromise=compressedUploadBlob(composite,quality,entry.members.length);composite.width=composite.height=1;}
-                        else{
-                            // 上傳快照不重建縮圖 DOM，最後只恢復一次原本畫面。
-                            const index=entry.members[0].index,im=imageFiles[index].imgElement;
-                            currentImgIndex=index;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
-                            blobPromise=compressedUploadBlob(canvas,quality,1);
-                        }
-                        // 若建構其他任務時出錯，已開始的編碼不會留下未處理 rejection。
-                        blobPromise.catch(()=>{});
-                    }
-                    tasks.set(key,{key,fingerprint,cached:hit,blobPromise,entries:[]});
+            return await fetchTimed237('https://api.imgbb.com/1/upload?key='+encodeURIComponent(key),{method:'POST',body:form},18000,async res=>{
+                const raw=await res.text();let json=null;try{json=JSON.parse(raw);}catch(e){}
+                const status=res.status,apiStatus=Number(json?.status)||status,code=status>=400?status:apiStatus;
+                const detail=safeUploadMessage237(json?.error?.message||json?.message||'');
+                if(res.ok&&json?.success===true&&/^https:\/\//i.test(json.data?.url||''))return json.data.url;
+                const prefix='ImgBB HTTP '+status+(code!==status?'／API '+code:'');
+                const why=detail?'：'+detail:(!json?'：未回傳有效 JSON':'：未取得有效圖片網址');
+                if(code===401||code===403||/invalid.*(?:api|key)|(?:api|key).*invalid|unauthori[sz]ed|forbidden/i.test(detail))throw uploadError237(prefix+why+'（請核對 API Key 或服務權限）','auth',code);
+                if(code===429||/rate limit|too many requests/i.test(detail)){
+                    const h=res.headers.get('Retry-After');let delay=h?(Number.isFinite(Number(h))?Number(h)*1000:Date.parse(h)-Date.now()):2000;
+                    throw uploadError237(prefix+why+'（上傳頻率限制）','rate',429,Math.max(0,Number.isFinite(delay)?delay:2000));
                 }
-                tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||''});
+                if(code>=500||code===408)throw uploadError237(prefix+why+'（服務暫時異常）','transient',code);
+                if(code===400||code===413||code===415||code===422)throw uploadError237(prefix+why,'format',code);
+                throw uploadError237(prefix+why,'api',code);
             });
-        }finally{if(originalIndex>=0)switchImage(originalIndex);}
-        return [...tasks.values()];
+        }catch(e){if(e.kind)throw e;if(e.name==='AbortError')throw uploadError237('ImgBB 上傳逾時（18 秒）','network');throw uploadError237('ImgBB 連線失敗（可能為網路、瀏覽器跨來源限制或服務無法連線）：'+safeUploadMessage237(e.message),'network');}
+    }
+    async function uploadPhoto237(blob,mode,key,onRetry){
+        let transport=mode==='base64'?'base64':'binary',retried=false,switched=false;
+        for(let attempt=1;attempt<=3;attempt++){
+            try{return {url:await imgRequest237(blob,transport,key),transport};}
+            catch(e){
+                if(attempt===3||e.kind==='auth'||e.kind==='encode'||e.kind==='api')throw e;
+                if(e.kind==='rate'&&e.retryAfter>5000)throw e;
+                if(e.kind==='format'&&transport==='binary'&&mode==='auto'&&!switched){transport='base64';switched=true;onRetry('改用 Base64 相容上傳');continue;}
+                if(['network','transient','rate'].includes(e.kind)&&!retried){retried=true;onRetry('暫時失敗，自動重試');await sleep237(e.kind==='rate'?Math.max(1200,e.retryAfter):800);continue;}
+                if(e.kind==='network'&&transport==='binary'&&mode==='auto'&&!switched){transport='base64';switched=true;onRetry('改用 Base64 相容上傳');continue;}
+                throw e;
+            }
+        }
     }
     async function syncPipeline233(btn,preuploadOnly){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
         const originalText=btn.innerText,started=performance.now(),qualityEl=document.getElementById('upload-quality'),quality=qualityEl.value;
+        const transportEl=document.getElementById('upload-transport'),mode=transportEl.value,key=uploadKeyOverride237||IMGBB_API_KEY;
         const preBtn=document.getElementById('preupload-btn'),syncBtn=document.getElementById('sync-backend-btn');
-        let uploaded=0,reused=0,bytes=0,compressionEnd=started,uploadEnd=started,backendStarted=0;
-        batchBusy=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
+        let uploaded=0,reused=0,bytes=0,compressionMs=0,backendStarted=0,phase='image',failed=0,next=0;
+        let attemptsNotice='',stopError=null;const errors=[];
+        const slider=document.getElementById('size-slider');const sliderWasDisabled=slider.disabled;
+        batchBusy=true;slider.disabled=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
         syncReport('正在準備圖片…');
         try{
-            const tasks=uploadTasks233(entries,quality);
-            const results=await Promise.allSettled(tasks.map(async task=>{
-                let url=task.cached?.url;
-                if(url){reused++;}
-                else{
-                    const blob=await task.blobPromise;compressionEnd=Math.max(compressionEnd,performance.now());bytes+=blob.size;
-                    const form=new FormData();form.append('image',blob,'product.jpg');
-                    const res=await fetch('https://api.imgbb.com/1/upload?key='+IMGBB_API_KEY,{method:'POST',body:form});const json=await res.json();
-                    if(!res.ok||!json.success||!/^https:\/\//i.test(json.data?.url||''))throw new Error('圖片上傳失敗');
-                    url=json.data.url;uploadedPhotoCache.set(task.key,{fingerprint:task.fingerprint,url});uploaded++;
+            const tasks=uploadTasks233(entries,quality),results=new Array(tasks.length);
+            function progress(){syncReport(`圖片已就緒 ${uploaded+reused}/${tasks.length} 張｜新傳 ${uploaded} 張｜沿用 ${reused} 張｜失敗 ${failed} 張`+(attemptsNotice?'\n'+attemptsNotice:'')+(errors.length?'\n'+errors.join('\n'):''));}
+            async function worker(){
+                while(next<tasks.length){
+                    const index=next++,task=tasks[index],label='商品 '+task.entries.map(e=>e.productCode).join('、');
+                    try{
+                        let url=task.cached?.url;
+                        if(url){reused++;}
+                        else{
+                            if(stopError)throw stopError;
+                            const t=performance.now();let blob;try{blob=await prepareUploadBlob237(task,quality);}catch(e){throw e.kind?e:uploadError237('圖片準備／壓縮失敗：'+safeUploadMessage237(e.message),'encode');}finally{compressionMs+=performance.now()-t;}
+                            if(stopError)throw stopError;
+                            bytes+=blob.size;
+                            const result=await uploadPhoto237(blob,mode,key,msg=>{attemptsNotice=label+'：'+msg;progress();});
+                            url=result.url;uploadedPhotoCache.set(task.key,{fingerprint:task.fingerprint,url});uploaded++;
+                        }
+                        results[index]=task.entries.map(e=>({...e,imgUrl:url}));
+                    }catch(e){failed++;if(e.kind==='auth'||e.kind==='rate')stopError=e;errors.push(label+'：'+safeUploadMessage237(e.message));}
+                    progress();
                 }
-                syncReport(`圖片已就緒 ${uploaded+reused}/${tasks.length} 張｜新傳 ${uploaded} 張｜沿用 ${reused} 張`);
-                return task.entries.map(e=>({...e,imgUrl:url}));
-            }));
-            uploadEnd=performance.now();
-            const detail=`圖片準備＋上傳：${seconds233(uploadEnd-started)}（壓縮約 ${seconds233(compressionEnd-started)}，與上傳可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜本次傳輸圖片約 ${(bytes/1024).toFixed(0)} KB`;
-            if(results.some(r=>r.status==='rejected'))throw new Error('部分照片上傳失敗，尚未送出商品資料。已成功上傳的照片可在重試時沿用。');
+            }
+            // 同時最多四個圖片任務，避免手機大量畫布與瞬間請求過多；保持成功結果快取。
+            await Promise.all(Array.from({length:Math.min(4,tasks.length)},()=>worker()));
+            const detail=`圖片準備＋上傳：${seconds233(performance.now()-started)}（各圖壓縮累計 ${seconds233(compressionMs)}，可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜JPEG 圖片容量約 ${(bytes/1024).toFixed(0)} KB（不含重試及 Base64 額外容量）`;
+            if(failed){
+                const report=`❌ 圖片上傳失敗 ${failed}/${tasks.length} 張，尚未送出 Google 商品資料。\n${errors.join('\n')}\n${detail}\n已成功的照片會在本次工作區重試時沿用。`;
+                syncReport(report);alert('❌ 圖片未全部上傳，未建立商品。\n'+errors.slice(0,3).join('\n')+(errors.length>3?'\n其餘錯誤請看下方同步紀錄。':'')+'\n請保留照片及標籤，再依錯誤原因重試。');return;
+            }
             if(preuploadOnly){syncReport('✅ 圖片已預先上傳，尚未建立商品。請按正式同步。\n'+detail);showToast('✅ 圖片已就緒，尚未建檔');return;}
-            const batchData=results.flatMap(r=>r.value);
+            const batchData=results.flat();phase='backend';
             btn.innerText='⏳ 正在確認 Google 後台寫入...';syncReport(detail+'\n正在等待 Google 後台確認…');backendStarted=performance.now();
-            const gasRes=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})});
-            if(!gasRes.ok||(await gasRes.text()).trim()!=='success')throw new Error('後台未確認成功，請先核對商品列表再重試。');
+            const result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})},45000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));
+            if(!result.ok||result.text.trim()!=='success')throw Error('Google 後台 HTTP '+result.status+'：'+safeUploadMessage237(result.text));
             const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
             syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
             showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
-        }catch(e){console.error(e);syncReport('⚠️ '+(e.message||'同步失敗')+'\n已成功上傳的圖片會保留，重試可沿用。');alert('❌ '+(e.message||'同步失敗，請先核對後台資料'));}
-        finally{batchBusy=false;btn.innerText=originalText;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=false;}
+        }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');alert('❌ '+msg+'\n'+why);}
+        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;}
     }
     function prepareBackendPhotos(btn){return syncPipeline233(btn,true);}
     function syncAllToBackend(btn){return syncPipeline233(btn,false);}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.8 GAS 圖片代傳版)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v23.9 雙圖床備援版)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -203,7 +203,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v23.8)
+        ⚡ 連線標價與推播工具 (v23.9)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
             <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
@@ -259,9 +259,9 @@
         <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:8px 0;">只影響後台商品照片，不影響儲存或複製的標價圖。可先上傳圖片，再按正式同步，減少最後等待時間。</p>
         <label for="upload-transport" style="display:block;font-weight:bold;font-size:13px;margin:10px 0 5px;">圖片傳輸方式</label>
         <select id="upload-transport" style="width:100%;padding:10px;border:1px solid #c6d4e1;border-radius:8px;background:white;font:inherit;box-sizing:border-box;margin-bottom:10px;">
-            <option value="relay" selected>GAS 伺服器代傳（推薦）</option>
-            <option value="auto">直接上傳（高速優先，失敗時相容備援）</option>
-            <option value="base64">相容模式（Base64）</option>
+            <option value="relay" selected>GAS 雙圖床自動切換（推薦）</option>
+            <option value="auto">ImgBB 直接上傳（高速優先）</option>
+            <option value="base64">ImgBB 相容模式（Base64）</option>
         </select>
         <div style="margin-bottom:10px;font-size:13px;line-height:1.6;">
             <label for="relay-secret-v238">GAS 圖片代傳驗證碼（首次設定）</label>
@@ -1119,7 +1119,7 @@
         let result;
         try{result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action,relaySecret:secret,images})},120000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));}
         catch(e){throw uploadError237(e.name==='AbortError'?'手機 → GAS 回應逾時（120 秒），圖片上傳結果未確認':'手機 → GAS 連線失敗，請確認以 Safari 開啟及 GAS 部署是否正常','network');}
-        let data;try{data=JSON.parse(result.text);}catch(e){throw uploadError237('GAS 未回傳代傳 JSON（HTTP '+result.status+'），請確認已部署 v23.8 並保留原部署網址','api');}
+        let data;try{data=JSON.parse(result.text);}catch(e){throw uploadError237('GAS 未回傳代傳 JSON（HTTP '+result.status+'），請確認已部署 v23.9 並保留原部署網址','api');}
         if(!result.ok||!data.ok)throw uploadError237(String(data.message||'GAS 代傳失敗').split(secret).join('[已隱藏驗證碼]'),data.kind||'api',result.status);
         return data;
     }
@@ -1128,7 +1128,7 @@
         const secret=relayInput238.value.trim(),status=document.getElementById('relay-status-v238');
         if(!secret){status.textContent='請先貼上 GAS 代傳驗證碼';return;}
         batchBusy=true;btn.disabled=relayInput238.disabled=true;status.textContent='正在檢查 GAS 連線…';
-        try{await relayCall238('imageRelayCheckV238',secret,[]);let saved=true;try{localStorage.setItem(relayStorage238,secret);}catch(e){saved=false;}status.textContent='✅ GAS 連線及驗證碼正確，尚未測試 ImgBB 上傳。'+(saved?' 已儲存於此裝置。':' 此瀏覽器無法保存，下次需重新輸入。');}
+        try{const data=await relayCall238('imageRelayCheckV238',secret,[]);if(data.version!=='v23.9')throw Error('目前 GAS 仍為舊版，請更新並重新部署 v23.9');let saved=true;try{localStorage.setItem(relayStorage238,secret);}catch(e){saved=false;}const names=(data.providers||[]).map(p=>p==='cloudinary'?'Cloudinary':'ImgBB');status.textContent='✅ GAS 連線及驗證碼正確。圖床順序：'+(names.join(' → ')||'未設定')+'。'+(data.cloudinaryConfigured?'':' ⚠️ 尚未設定 Cloudinary，沒有雙圖床備援。')+' 尚未測試實際圖片上傳。'+(saved?' 已儲存於此裝置。':' 此瀏覽器無法保存，下次需重新輸入。');}
         catch(e){status.textContent='❌ '+safeUploadMessage237(e.message);}
         finally{batchBusy=false;btn.disabled=relayInput238.disabled=false;}
     }
@@ -1142,7 +1142,7 @@
         const relaySecret=relayInput238.value.trim(),relayCheck=document.getElementById('relay-check-v238');
         if(mode==='relay'&&!relaySecret)return alert('請先設定 GAS 圖片代傳驗證碼（執行 setupImageRelayV238 後貼上）。');
         let uploaded=0,reused=0,bytes=0,compressionMs=0,backendStarted=0,phase='image',failed=0,next=0;
-        let attemptsNotice='',stopError=null;const errors=[];
+        let attemptsNotice='',stopError=null;const errors=[],providerCounts={cloudinary:0,imgbb:0};
         const slider=document.getElementById('size-slider');const sliderWasDisabled=slider.disabled;
         batchBusy=true;slider.disabled=true;relayInput238.disabled=relayCheck.disabled=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
         syncReport('正在準備圖片…');
@@ -1183,16 +1183,17 @@
                     if(!Array.isArray(response.results)||response.results.length!==relayQueue.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
                     relayQueue.forEach((q,i)=>{
                         const r=response.results[i];
-                        if(r&&r.ok&&/^https:\/\/i\.ibb\.co\/[^\s]+$/i.test(r.url||'')){
+                        if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
                             uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
                             results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
+                            if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
                         }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
                     });
                 }catch(e){failed+=relayQueue.length;errors.push('GAS 代傳：'+safeUploadMessage237(e.message));}
-                attemptsNotice='';progress();
+                attemptsNotice='圖床結果：Cloudinary '+providerCounts.cloudinary+' 張｜ImgBB '+providerCounts.imgbb+' 張';progress();
             }
 
-            const detail=`圖片準備＋上傳：${seconds233(performance.now()-started)}（各圖壓縮累計 ${seconds233(compressionMs)}，可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜JPEG 圖片容量約 ${(bytes/1024).toFixed(0)} KB（不含重試及 Base64 額外容量）`;
+            const detail=`圖片準備＋上傳：${seconds233(performance.now()-started)}（各圖壓縮累計 ${seconds233(compressionMs)}，可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜JPEG 圖片容量約 ${(bytes/1024).toFixed(0)} KB（不含重試及 Base64 額外容量）`+(mode==='relay'?`\n圖床：Cloudinary ${providerCounts.cloudinary} 張｜ImgBB ${providerCounts.imgbb} 張（僅新傳）`:'');
             if(failed){
                 const report=`❌ 圖片上傳失敗 ${failed}/${tasks.length} 張，尚未送出 Google 商品資料。\n${errors.join('\n')}\n${detail}\n已成功的照片會在本次工作區重試時沿用。`;
                 syncReport(report);alert('❌ 圖片未全部上傳，未建立商品。\n'+errors.slice(0,3).join('\n')+(errors.length>3?'\n其餘錯誤請看下方同步紀錄。':'')+'\n請保留照片及標籤，再依錯誤原因重試。');return;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.3 極簡狗掌短網址版｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.4 極簡狗掌短網址版｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -205,13 +205,14 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.3)
+        ⚡ 連線標價與推播工具 (v24.4)
         <div class="mode-switch">
-            <label><input type="radio" name="inputMode" value="click" checked onchange="changeMode(this.value)"><span>🖱️ 點擊小標籤</span></label>
-            <label><input type="radio" name="inputMode" value="cover" onchange="changeMode(this.value)"><span>🔲 框選完美遮蓋</span></label>
+            <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
+            <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
         </div>
     </h2>
 
+    <p id="workspace-hint-v244" style="background:#eef3f8;border-radius:10px;padding:10px;font-size:13px;font-weight:bold;">目前：連線｜同步後台標記 [連線]（兩區各自保留照片）</p>
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
         <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿（最多 10 張）</button>
@@ -292,7 +293,10 @@
     let batchEditingGroup = null;
     let batchSerial = 0;
     let batchBusy = false;
-    const uploadedPhotoCache = new Map();
+    let uploadedPhotoCache = new Map();
+    let activeWorkspace244 = "live";
+    const workspace244 = {live:null,qinfei:null};
+    const workspaceLabels244 = {live:"連線",qinfei:"親飛"};
     let loadingPhotos = false;
     let exportingPhotos = false;
     let sessionEpoch = 0;
@@ -321,7 +325,7 @@
         refreshCodes(false);
         let savedLineId = localStorage.getItem("lineOaId");
         if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
-        let savedPromoText = localStorage.getItem("promoText");
+        let savedPromoText = localStorage.getItem("promoText:live") ?? localStorage.getItem("promoText");
         if(savedPromoText) document.getElementById('promo-text').value = savedPromoText;
     });
 
@@ -375,6 +379,7 @@
         if(!validOrderCode(code))return alert('商品代碼須為 YYYYMMDDAXXX（例如 20261203A001），或原有英文字母加數字格式（例如 A001）。');
         if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===code&&b!==pendingBadge.existingData)))return alert('這個代碼已用於其他標籤。多張共用請使用批次同價功能。');
         
+        if(otherWorkspaceUsesCode244(code))return alert("此代碼已在另一分頁使用，請改用其他代碼。");
         if(usedCodes.has(code)&&code!==pendingBadge.existingData?.code&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
         document.getElementById('badge-input-modal').style.display = 'none';
         if (pendingBadgeCallback) {
@@ -412,6 +417,7 @@
     function occupiedCodes(excludeGroup) {
         const used=new Set(usedCodes);
         imageFiles.forEach(im=>im.badges.forEach(b=>{ if(!excludeGroup || b.groupId!==excludeGroup) used.add(String(b.code).toUpperCase()); }));
+        Object.entries(workspace244).forEach(([key,state])=>{if(key!==activeWorkspace244&&state)state.imageFiles.forEach(im=>im.badges.forEach(b=>used.add(String(b.code).toUpperCase())));});
         return used;
     }
     function groupMembers(groupId) {
@@ -492,6 +498,7 @@
         let sharedCode=document.getElementById('batch-code').value.trim().toUpperCase();
         if(mode!=='separate'&&sharedCode){
             if(!validOrderCode(sharedCode))return alert('商品代碼須為 YYYYMMDDAXXX（例如 20261203A001），或原有英文字母加數字格式（例如 A001）。');
+            if(otherWorkspaceUsesCode244(sharedCode))return alert("此代碼已在另一分頁使用，請改用其他代碼。");
             if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===sharedCode&&(!oldGroup||b.groupId!==oldGroup))))return alert('這個代碼已被其他照片商品使用，請改用新代碼。');
             const previous=oldGroup&&groupMembers(oldGroup)[0]?.b.code;
             if(usedCodes.has(sharedCode)&&sharedCode!==previous&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
@@ -528,7 +535,7 @@
         // 原創品牌文案；保留後端可辨識的喊單格式與原本單張款式選單。
         const blocks=entries.map(({b,code,groupId})=>{
             const specs=normalizedSpecs(b.colors);
-            const lines=[b.title||('連線商品 '+code),'♡ 連線價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
+            const lines=[b.title||(workspaceLabels244[activeWorkspace244]+'商品 '+code),'♡ '+workspaceLabels244[activeWorkspace244]+'價 NT$'+Number(b.twd).toLocaleString('en-US')+'／件','No. '+code];
             if(specs.length){
                 lines.push('','🎀 點我選款下單｜🐾 開啟 LINE 後，送出預填訊息即可登記。');
                 specs.forEach(spec=>{const display=spec==='男'?'男款':spec==='女'?'女款':spec;lines.push('','୨୧ '+display,makeOrderUrl(oaId,`${code} +1 ${spec}`));});
@@ -547,7 +554,7 @@
         const blocks=entries.map(({b,code})=>{
             const specs=normalizedSpecs(b.colors);
             const url=new URL(QUICK_ORDER_SITE);url.searchParams.set('q',code);
-            return [b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🎀 '+(specs.length?'點我選款下單':'點我下單')+'｜🐾 開啟 LINE 後，送出預填訊息即可登記。',url.href].join('\n');
+            return [b.title||(workspaceLabels244[activeWorkspace244]+'商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🎀 '+(specs.length?'點我選款下單':'點我下單')+'｜🐾 開啟 LINE 後，送出預填訊息即可登記。',url.href].join('\n');
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }
@@ -575,7 +582,7 @@
         setTimeout(() => { toast.style.display = 'none'; }, 3000);
     }
 
-    function savePromoText() { localStorage.setItem("promoText", document.getElementById('promo-text').value); }
+    function savePromoText() { localStorage.setItem("promoText:"+activeWorkspace244, document.getElementById('promo-text').value); }
 
     function refreshCodes(silent = false) {
         if(!silent) showToast("⏳ 正在與雲端核對最新資料...");
@@ -641,7 +648,39 @@
             .finally(() => { btn.innerText = originalBtnText; btn.disabled = false; toggleSettings(); });
     }
 
-    function changeMode(mode) { currentMode = mode; }
+    // v24.4: shared implementation, separate photo/label/draft/cache workspaces.
+    function workspaceFields244(){return ['promo-text','line-copy-mode','size-slider','upload-quality','upload-transport'];}
+    function workspaceReports244(){return ['sync-report','short-copy-status'];}
+    function saveWorkspace244(){
+        const fields={}, reports={};
+        workspaceFields244().forEach(id=>{const el=document.getElementById(id);if(el)fields[id]=el.value;});
+        workspaceReports244().forEach(id=>{const el=document.getElementById(id);if(el)reports[id]=el.textContent;});
+        workspace244[activeWorkspace244]={imageFiles,currentImgIndex,uploadedPhotoCache,batchSerial,fields,reports};
+    }
+    function switchWorkspace244(next){
+        if(!workspaceLabels244[next]||next===activeWorkspace244)return;
+        if(batchBusy||loadingPhotos||exportingPhotos||isDragging||isDrawingBox||document.querySelector('.modal-overlay[style*="flex"]')){
+            document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===activeWorkspace244);
+            return showToast('請先完成目前操作，再切換分頁');
+        }
+        saveWorkspace244();sessionEpoch++;activeWorkspace244=next;
+        const saved=workspace244[next];
+        imageFiles=saved?.imageFiles||[];currentImgIndex=saved?.currentImgIndex??-1;uploadedPhotoCache=saved?.uploadedPhotoCache||new Map();batchSerial=saved?.batchSerial||0;
+        batchEditingGroup=null;pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;isDrawingBox=false;isClick=true;lastTapTime=0;currentMode='click';
+        const defaults={'promo-text':localStorage.getItem('promoText:'+next)||'','line-copy-mode':'short','size-slider':'25','upload-quality':'fast','upload-transport':'relay'};
+        workspaceFields244().forEach(id=>{const el=document.getElementById(id);if(el){const value=saved?.fields[id]??defaults[id];if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value))el.value=value;else el.selectedIndex=0;}});
+        workspaceReports244().forEach(id=>{document.getElementById(id).textContent=saved?.reports[id]??(id==='sync-report'?'尚未同步':'');});
+        document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===next);
+        document.getElementById('workspace-hint-v244').textContent='目前：'+workspaceLabels244[next]+'｜同步後台標記 ['+workspaceLabels244[next]+']（兩區各自保留照片）';
+        document.getElementById('final-copy-text').value='';document.getElementById('short-export-status').textContent='';document.getElementById('export-image-result').removeAttribute('src');
+        // 匯率為共用設定；切回時以最新匯率重新計算。
+        imageFiles.forEach(im=>im.badges.forEach(b=>b.twd=calculateTWD(b.jpy)));
+        if(currentImgIndex>=0&&imageFiles[currentImgIndex])switchImage(currentImgIndex);
+        else{currentImgIndex=-1;canvas.width=canvas.height=1;canvas.style.display='none';document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();}
+    }
+    function otherWorkspaceUsesCode244(code){
+        return Object.entries(workspace244).some(([key,state])=>key!==activeWorkspace244&&state?.imageFiles.some(im=>im.badges.some(b=>String(b.code).toUpperCase()===code)));
+    }
     function calculateTWD(jpy) {
         let val = parseFloat(jpy) || 0;
         let rate = exchangeRates[exchangeRates.length - 1].rate;
@@ -695,7 +734,7 @@
         const modal=document.getElementById('clear-photos-modal');
         if(modal.style.display==='flex')return;
         clearPhotosPreviousFocus=document.activeElement;
-        document.getElementById('clear-photos-count').textContent='本次將清空 '+imageFiles.length+' 張照片';
+        document.getElementById('clear-photos-count').textContent='本次只清空「'+workspaceLabels244[activeWorkspace244]+'」分頁 '+imageFiles.length+' 張照片，另一分頁不受影響。';
         modal.style.display='flex';
         document.querySelector('.container').inert=true;
         document.getElementById('clear-photos-back').focus({preventScroll:true});
@@ -722,10 +761,10 @@
         sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
         pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
         ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-title','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
-        try{localStorage.removeItem('promoText');}catch(e){}
+        try{localStorage.removeItem('promoText:'+activeWorkspace244);if(activeWorkspace244==='live')localStorage.removeItem('promoText');}catch(e){}
         document.getElementById('batch-photo-list').replaceChildren();document.getElementById('batch-summary').textContent='';
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value==='variants';el.disabled=false;});
-        document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value==='click');changeMode('click');
+        document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===activeWorkspace244);currentMode='click';
         document.getElementById('size-slider').value=25;updateColorButtonsFromInput();
         ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal'].forEach(id=>document.getElementById(id).style.display='none');
         document.getElementById('export-image-result').removeAttribute('src');canvas.width=1;canvas.height=1;ctx.clearRect(0,0,1,1);canvas.style.display='none';
@@ -737,7 +776,7 @@
 
     function renderThumbnailStrip() {
         let strip = document.getElementById('thumbnail-strip');
-        document.getElementById('photo-count').textContent=`目前照片：${imageFiles.length} / ${MAX_PHOTOS} 張`;
+        document.getElementById('photo-count').textContent=`${workspaceLabels244[activeWorkspace244]}照片：${imageFiles.length} / ${MAX_PHOTOS} 張`;
         if (imageFiles.length === 0) { strip.innerHTML = '<p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>'; return; }
         let html = '';
         imageFiles.forEach((obj, idx) => {
@@ -812,7 +851,7 @@
     }
     function saveShortCache242(cache){try{localStorage.setItem(shortCacheKey242,JSON.stringify(Object.fromEntries(Object.entries(cache).slice(-1500))));}catch(e){}}
     function buildShortLineCopy242(greeting,entries,links){
-        const blocks=entries.map(({b,code})=>[b.title||('連線商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🐾 '+(normalizedSpecs(b.colors).length?'選款下單':'直接下單')+' '+(links.get(code)||originalQuickUrl242(code))].join('\n'));
+        const blocks=entries.map(({b,code})=>[b.title||(workspaceLabels244[activeWorkspace244]+'商品 '+code),'♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件 ｜ No. '+code,'🐾 '+(normalizedSpecs(b.colors).length?'選款下單':'直接下單')+' '+(links.get(code)||originalQuickUrl242(code))].join('\n'));
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }
     async function resolveShortLinks242(entries,secret,onProgress){
@@ -873,7 +912,7 @@
         return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
     }
 
-    // v24.3：無框奶油 Q 版；繪製、拖曳及雙擊共用尺寸，框選模式保留完整遮蓋範圍。
+    // v24.4：無框奶油 Q 版；繪製、拖曳及雙擊共用尺寸，保留既有尺寸計算相容性。
     function softBadgeLayout243(code,twd,variant,cw=0,ch=0) {
         const spec=badgeVariantText(variant);
         const parts=[String(code||'UNKNOWN'),...(spec?[spec]:[]),'NT$'+twd];
@@ -930,7 +969,7 @@
             }
         }
         if(imageFiles[currentImgIndex].badges.some(b=>b.groupId)){isClick=false;return;}
-        if (currentMode === 'cover') { isDrawingBox = true; boxCurrentX = pos.x; boxCurrentY = pos.y; }
+        // 兩分頁都使用點擊標價，不再提供框選遮蓋。
     }
 
     function handlePointerMove(e) {
@@ -989,7 +1028,7 @@
         imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant ?? b.colors); });
     }
 
-    // v24.3：無描邊奶油白、粉色漸層、兔兔及肉球；純 Canvas 動態繪製。
+    // v24.4：無描邊奶油白、粉色漸層、兔兔及肉球；純 Canvas 動態繪製。
     function drawPriceBadge(x,y,code,jpy,twd,cw=0,ch=0,variant="") {
         const m=softBadgeLayout243(code,twd,variant,cw,ch);
         const {fs,w,h,r}=m,l=x-w/2,t=y-h/2;
@@ -1112,7 +1151,7 @@
                 const fingerprint=uploadFingerprint(entry,quality),cached=uploadedPhotoCache.get(key);
                 tasks.set(key,{key,fingerprint,cached:cached&&cached.fingerprint===fingerprint?cached:null,entry,entries:[]});
             }
-            tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||''});
+            tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||'',productChannel:activeWorkspace244});
         });return [...tasks.values()];
     }
     function prepareUploadBlob237(task,quality){

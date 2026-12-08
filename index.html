@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.4 極簡狗掌短網址版｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.5 自訂快捷詞｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -80,6 +80,16 @@
         .batch-choice-label { font-size:12px; font-weight:bold; color:#4a5568; margin:8px 0 5px; }
         .batch-photo-row { align-items:start; }
         .batch-photo-row > img, .batch-photo-row > input { margin-top:5px; }
+        .shortcut-panel { margin:8px 0 12px; min-width:0; }
+        .shortcut-panel .quick-choice { white-space:normal; overflow-wrap:anywhere; }
+        .shortcut-manager { margin-top:7px; border:1px dashed #b8cbd9; border-radius:8px; padding:7px; background:#f8fbfd; }
+        .shortcut-manager summary { cursor:pointer; font-weight:700; color:#286b70; font-size:13px; padding:5px 0; }
+        .shortcut-editor { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:7px; }
+        .shortcut-editor input, .shortcut-editor select { min-width:0; flex:1 1 110px; width:0; padding:8px; border:1px solid #c6d4e1; border-radius:7px; font:inherit; font-size:16px; box-sizing:border-box; }
+        .shortcut-editor button { min-height:36px; }
+        .shortcut-hint { font-size:12px; color:#4a5568; line-height:1.5; margin:6px 0 0; overflow-wrap:anywhere; }
+        #batch-title-shortcuts .quick-choice-list, #modal-title-shortcuts .quick-choice-list, .batch-name-group .quick-choice-list { max-height:145px; overflow-y:auto; padding:2px; overscroll-behavior:contain; }
+        #batch-title-shortcuts { background:#f0f9f8; border:1px solid #c4dedb; border-radius:10px; padding:9px; }
         .batch-name { width:100%; box-sizing:border-box; padding:9px; margin-top:6px; border:1px solid #c6d4e1; border-radius:8px; font:inherit; }
         @media(max-width:480px){.batch-fields{grid-template-columns:1fr}.batch-photo-row{grid-template-columns:auto 58px minmax(0,1fr)}.batch-photo-row img{width:58px;height:58px}}
     </style>
@@ -104,6 +114,7 @@
         </div>
 
         <div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:bold;">商品名稱（選填，同步後台）</label><input id="modal-title" maxlength="100" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e0;border-radius:10px;" placeholder="例如 三麗鷗吊飾"></div>
+        <div id="modal-title-shortcuts"></div>
         <div style="margin-bottom: 20px;">
             <label style="font-size: 13px; font-weight: bold; color: #4a5568; display: block; margin-bottom: 8px;">🎨 點擊挑選款式（同張照片可複選）</label>
             <div id="quick-colors" style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -135,6 +146,7 @@
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="12" placeholder="留白自動產生日期代碼" oninput="refreshBatchPreview()"></label>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
+    <div id="batch-title-shortcuts"></div>
     <div class="batch-row-actions"><button onclick="selectBatchPhotos(true)">全選未標價照片</button><button onclick="selectBatchPhotos(false)">取消全選</button><button onclick="fillGenderVariants()" id="batch-gender-btn">依選取順序填入男／女</button></div>
     <div id="batch-photo-list"></div>
     <div class="batch-summary" id="batch-summary" aria-live="polite"></div>
@@ -205,7 +217,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.4)
+        ⚡ 連線標價與推播工具 (v24.5)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -321,7 +333,10 @@
     const commonColors = ["男", "女", "紅", "藍", "黃", "綠", "黑", "白", "粉", "紫", "灰", "棕", "杏", "卡其", "男生", "女生", "蒙奇奇", "布丁狗", "大耳狗", "庫洛米", "Kitty", "花小兔", "帕恰狗", ...extraCharacterPresets];
     
     window.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('quick-colors').innerHTML = commonColors.map(c => `<span class="color-tag" onclick="toggleColor('${c}', this)">${c}</span>`).join('');
+        mountShortcutPanel('variant',document.getElementById('quick-colors'),()=>[document.getElementById('modal-colors')],{single:true});
+        mountShortcutPanel('name',document.getElementById('modal-title-shortcuts'),()=>[document.getElementById('modal-title')],{label:'商品名稱・快速組合'});
+        ['modal-title','batch-title'].forEach(id=>document.getElementById(id).addEventListener('input',paintShortcutPanels));
+        mountShortcutPanel('name',document.getElementById('batch-title-shortcuts'),()=>batchMode()==='separate'?selectedBatchRows().map(r=>r.querySelector('.batch-name')):[document.getElementById('batch-title')],{label:()=>batchMode()==='separate'?'商品名稱・套用至勾選照片':'商品名稱・快速組合（共用商品）'});
         refreshCodes(false);
         let savedLineId = localStorage.getItem("lineOaId");
         if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
@@ -337,11 +352,7 @@
     }
 
     function updateColorButtonsFromInput() {
-        let current = normalizedSpecs(document.getElementById('modal-colors').value);
-        document.querySelectorAll('.color-tag').forEach(el => {
-            if (current.includes(el.innerText)) el.classList.add('active');
-            else el.classList.remove('active');
-        });
+        paintShortcutPanels();
     }
 
     function openBadgeModal(x, y, autoCode, cw, ch, existingData, callback) {
@@ -427,19 +438,64 @@
     }
     const batchVariantPresets = ['男','女','紅','藍','黃','綠','黑','白','粉','紫','灰','棕','卡其','蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗', ...extraCharacterPresets];
     const batchNamePresets = ['蒙奇奇','布丁狗','大耳狗','庫洛米','Kitty','花小兔','帕恰狗', ...extraCharacterPresets];
-    // 每張照片一個款式／商品名稱；自訂欄永遠可直接修改。
-    function makeBatchChoices(kind,index,value='') {
-        const isVariant=kind==='variant', options=isVariant?batchVariantPresets:batchNamePresets;
-        const wrap=document.createElement('div');wrap.className='quick-choice-group batch-'+kind+'-group';
-        const label=document.createElement('div');label.className='batch-choice-label';label.textContent=isVariant?'款式・可複選（不同商品可留白，預設使用簡短商品名稱）':'商品名稱・快速選擇（同步後台）';
+    // v24.5：自訂詞庫獨立於照片及兩個工作區，使用同一來源的 localStorage。
+    const shortcutStorage245='mmShortcutLibrary245';
+    const nameDescriptionPresets245=['吊飾','娃娃','玩偶','抱枕','鑰匙圈','票卡夾','證件套','收納包','托特包','手提袋','毛巾','餐具','杯子','限定','聯名','新品','S號','M號','L號'];
+    function validShortcut245(kind,value){return typeof value==='string'&&value.trim()===value&&value.length>0&&value.length<= (kind==='variant'?40:100)&&!/[\r\n\u0000-\u001f]/.test(value)&&(kind!=='variant'||! /[,，、]/.test(value));}
+    function readShortcutLibrary245(){
+        try{const x=JSON.parse(localStorage.getItem(shortcutStorage245)||'{}');return Object.fromEntries(['variant','name'].map(k=>[k,Array.isArray(x?.[k])?[...new Set(x[k].filter(v=>validShortcut245(k,v)))].slice(0,100):[]]));}
+        catch(e){return {variant:[],name:[]};}
+    }
+    let shortcutLibrary245=readShortcutLibrary245();
+    function baseShortcuts245(kind,single=false){return kind==='variant'?(single?commonColors:[...batchVariantPresets,...commonColors]):[...batchNamePresets,...nameDescriptionPresets245];}
+    function shortcutOptions245(kind,single=false){return [...new Set([...baseShortcuts245(kind,single),...shortcutLibrary245[kind]])];}
+    function saveShortcutLibrary245(){try{localStorage.setItem(shortcutStorage245,JSON.stringify(shortcutLibrary245));return true;}catch(e){return false;}}
+    function nameHasShortcut245(value,word){return (' '+value.trim().replace(/\s+/g,' ')+' ').includes(' '+word.replace(/\s+/g,' ')+' ');}
+    function applyShortcut245(kind,word,fields,force=false){
+        if(!fields.length){showToast('請先勾選需要套用的照片');return false;}
+        const next=fields.map(field=>{
+            if(kind==='variant'){const specs=normalizedSpecs(field.value);return (specs.includes(word)?(force?specs:specs.filter(x=>x!==word)):[...specs,word]).join(',');}
+            // 商品名稱允許品牌＋品項組合，保留手動輸入文字。
+            const prev=field.value.trim();return nameHasShortcut245(prev,word)?prev:[prev,word].filter(Boolean).join(' ');
+        });
+        if(next.some(v=>kind==='variant'?(!validSpecs(v)||v.length>1500):v.length>100)){showToast(kind==='variant'?'每項商品最多30款，每款40字':'商品名稱最多100字');return false;}
+        fields.forEach((field,i)=>{field.value=next[i];field.dispatchEvent(new Event('input',{bubbles:true}));});paintShortcutPanels();return true;
+    }
+    function paintShortcutPanels(){document.querySelectorAll('[data-shortcut-panel245]').forEach(el=>el.paint245?.());}
+    function refreshShortcutPanels(){document.querySelectorAll('[data-shortcut-panel245]').forEach(el=>el.render245?.());}
+    function mountShortcutPanel(kind,host,getFields,opts={}){
+        const panel=document.createElement('div');panel.className='shortcut-panel';panel.dataset.shortcutPanel245=kind;panel.style.width='100%';
+        const heading=document.createElement('div');heading.className='batch-choice-label';if(opts.label)panel.append(heading);
         const buttons=document.createElement('div');buttons.className='quick-choice-list';
+        const manager=document.createElement('details');manager.className='shortcut-manager';
+        const summary=document.createElement('summary');summary.textContent='＋ 新增／管理'+(kind==='variant'?'款式':'商品名稱')+'按鈕';
+        const entry=document.createElement('div');entry.className='shortcut-editor';
+        const input=document.createElement('input');input.type='text';input.maxLength=kind==='variant'?40:100;input.placeholder=kind==='variant'?'例如：奶茶色':'例如：日本限定';input.setAttribute('aria-label',kind==='variant'?'新增款式快捷詞':'新增商品名稱快捷詞');
+        const add=document.createElement('button');add.type='button';add.className='quick-choice';add.textContent='新增並套用';
+        const removeRow=document.createElement('div');removeRow.className='shortcut-editor';
+        const removeSelect=document.createElement('select');removeSelect.setAttribute('aria-label','選擇要刪除的自訂快捷詞');
+        const remove=document.createElement('button');remove.type='button';remove.className='quick-choice';remove.textContent='刪除自訂詞';
+        const hint=document.createElement('p');hint.className='shortcut-hint';hint.setAttribute('role','status');hint.textContent='自訂詞儲存在此瀏覽器，連線／親飛共用。刪除快捷詞不影響已填寫的商品。';
+        entry.append(input,add);removeRow.append(removeSelect,remove);manager.append(summary,entry,removeRow,hint);panel.append(buttons,manager);host.append(panel);
+        function paint(){const fields=getFields();if(opts.label)heading.textContent=typeof opts.label==='function'?opts.label():opts.label;
+            buttons.querySelectorAll('[data-choice]').forEach(btn=>{const selected=fields.length>0&&fields.every(f=>kind==='variant'?normalizedSpecs(f.value).includes(btn.dataset.choice):nameHasShortcut245(f.value,btn.dataset.choice));btn.setAttribute('aria-pressed',String(selected));if(opts.single)btn.classList.toggle('active',selected);});}
+        function render(){buttons.replaceChildren();shortcutOptions245(kind,opts.single).forEach(word=>{const b=document.createElement('button');b.type='button';b.className='quick-choice';b.dataset.choice=word;b.textContent=word;b.onclick=()=>applyShortcut245(kind,word,getFields());buttons.append(b);});
+            if(!opts.single){const edit=document.createElement('button');edit.type='button';edit.className='quick-choice';edit.textContent='✏️ 手動輸入';edit.onclick=()=>{const f=getFields()[0];if(f){f.focus();f.select();}else showToast('請先勾選照片');};buttons.append(edit);}
+            const previous=removeSelect.value;removeSelect.replaceChildren();const first=document.createElement('option');first.value='';first.textContent='選擇自訂詞';removeSelect.append(first);shortcutLibrary245[kind].forEach(word=>{const o=document.createElement('option');o.value=word;o.textContent=word;removeSelect.append(o);});if(shortcutLibrary245[kind].includes(previous))removeSelect.value=previous;remove.disabled=!removeSelect.value;paint();}
+        function addWord(){const word=input.value.trim();if(!validShortcut245(kind,word)){hint.textContent=kind==='variant'?'請輸入單一款式（1～40字，不含逗號或換行）。':'請輸入商品名稱快捷詞（1～100字，不可換行）。';return;}
+            if(shortcutOptions245(kind,true).includes(word)){hint.textContent='已有相同快捷詞，直接套用。';applyShortcut245(kind,word,getFields(),true);input.value='';return;}
+            if(shortcutLibrary245[kind].length>=100){hint.textContent='自訂詞已達100個，請先刪除不常用的詞。';return;}
+            shortcutLibrary245[kind].push(word);const saved=saveShortcutLibrary245();input.value='';refreshShortcutPanels();const applied=applyShortcut245(kind,word,getFields(),true);hint.textContent=(saved?'已新增並儲存快捷詞。':'已新增，但瀏覽器無法永久儲存，僅本次有效。')+(applied?' 已套用。':' 尚未套用，請確認欄位或照片。');}
+        add.onclick=addWord;input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addWord();}});removeSelect.onchange=()=>{remove.disabled=!removeSelect.value;};
+        remove.onclick=()=>{const word=removeSelect.value;if(!word)return;shortcutLibrary245[kind]=shortcutLibrary245[kind].filter(x=>x!==word);const saved=saveShortcutLibrary245();refreshShortcutPanels();hint.textContent=saved?'已刪除自訂快捷詞，已填寫的文字不變。':'已移除，但瀏覽器無法儲存變更。';};
+        panel.paint245=paint;panel.render245=render;render();return panel;
+    }
+    function makeBatchChoices(kind,index,value=''){
+        const isVariant=kind==='variant';const wrap=document.createElement('div');wrap.className='quick-choice-group batch-'+kind+'-group';
+        const label=document.createElement('div');label.className='batch-choice-label';label.textContent=isVariant?'款式・可複選（不同商品可留白，預設使用簡短商品名稱）':'商品名稱・快速選擇（同步後台）';
         const field=document.createElement('input');field.className=isVariant?'batch-variant':'batch-name';field.maxLength=isVariant?1500:100;
-        field.placeholder=isVariant?'自訂多款以逗號分隔，例如 庫洛米,Kitty':'可手動輸入完整商品名稱';field.value=value;
-        field.setAttribute('aria-label','照片 '+(index+1)+(isVariant?' 款式':' 商品名稱'));
-        function paint(){buttons.querySelectorAll('button[data-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(isVariant?normalizedSpecs(field.value).includes(btn.dataset.choice):btn.dataset.choice===field.value.trim())));const custom=buttons.querySelector('[data-custom]');if(custom)custom.setAttribute('aria-pressed',String(!!field.value.trim()&&!options.includes(field.value.trim())));}
-        options.forEach(option=>{const btn=document.createElement('button');btn.type='button';btn.className='quick-choice';btn.dataset.choice=option;btn.textContent=option;btn.onclick=()=>{if(isVariant){const specs=normalizedSpecs(field.value);field.value=(specs.includes(option)?specs.filter(x=>x!==option):[...specs,option]).join(',');}else field.value=option;paint();};buttons.append(btn);});
-        const custom=document.createElement('button');custom.type='button';custom.className='quick-choice';custom.dataset.custom='true';custom.textContent='✏️ 自訂';custom.onclick=()=>{field.focus();field.select();};buttons.append(custom);
-        field.addEventListener('input',paint);wrap.append(label,buttons,field);paint();return wrap;
+        field.placeholder=isVariant?'自訂多款以逗號分隔，例如 庫洛米,Kitty':'可手動輸入完整商品名稱';field.value=value;field.setAttribute('aria-label','照片 '+(index+1)+(isVariant?' 款式':' 商品名稱'));
+        wrap.append(label);mountShortcutPanel(kind,wrap,()=>[field]);wrap.append(field);field.addEventListener('input',paintShortcutPanels);return wrap;
     }
     function batchMode() { return document.querySelector('input[name="batch-mode"]:checked').value; }
     function openBatchPrice(groupId=null) {
@@ -479,6 +535,7 @@
         document.getElementById('batch-gender-btn').hidden=mode!=='variants';
         document.getElementById('batch-code-label').hidden=mode==='separate';
         document.getElementById('batch-title-label').hidden=mode==='separate';
+        paintShortcutPanels();
         document.getElementById('batch-summary').textContent=`已選 ${n} 張｜${jpy>0?'每件 NT$ '+calculateTWD(jpy):'請輸入日幣'}｜後台預計 ${mode==='separate'?n:(n?1:0)} 筆商品。`;
     }
     function applyBatchPrice(){

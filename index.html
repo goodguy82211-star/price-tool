@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.6.1 直播快速分享｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.6.2 直播快速分享｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -186,6 +186,7 @@
     <button id="live-share-images" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('images')">🖼️ 僅分享標價圖片</button>
     <button id="live-share-text-only" class="btn btn-dark" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('text')">💬 僅分享文案</button>
     <p style="font-size:12px;line-height:1.6;color:#4a5568;">分享選單不代表已發送。若 LINE 不接受圖文一起分享，先複製文案，再分享圖片，於聊天室貼上文案。社群不一定出現在分享選單；此時使用原本圖片複製／儲存方式。請在 LINE 內確認圖片、文字及商品連結都有送出。</p>
+    <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:0 0 8px;background:#16865b;" onclick="finishLiveBatch2462()">✅ 已確認 LINE 發布・移除本批照片</button>
     <button id="live-share-close" class="btn btn-secondary" type="button" style="width:100%;" onclick="closeLiveShare25113()">返回標價工具（保留照片）</button>
   </div>
 </div>
@@ -233,7 +234,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.6.1)
+        ⚡ 連線標價與推播工具 (v24.6.2)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -267,7 +268,9 @@
         <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
         <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
         <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">⚡ 同步後台＋準備 LINE 分享</button>
-        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.6.1 快速分享入口：本按鈕與頁面底部綠色按鈕相同，擇一使用即可，不必先按藍色同步按鈕。</p>
+        <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
+        <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
+        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.6.2：綠色按鈕只同步本分頁新商品；舊批次請由上方待發布入口開啟。藍色按鈕可更新既有商品。原本獨立複製文案／儲存圖片功能仍以工作區照片為準。</p>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -326,6 +329,33 @@
     let batchSerial = 0;
     let batchBusy = false;
     let uploadedPhotoCache = new Map();
+    // v24.6.2：各分頁獨立保留同步回執、待發布批次與不確定寫入紀錄（本次工作階段）。
+    const liveState2462={live:{synced:new Map(),pending:[],uncertain:new Set()},qinfei:{synced:new Map(),pending:[],uncertain:new Set()}};
+    const photoIds2462=new WeakMap();let photoSerial2462=0;
+    function photoId2462(im){if(!photoIds2462.has(im))photoIds2462.set(im,++photoSerial2462);return photoIds2462.get(im);}
+    function state2462(){return liveState2462[activeWorkspace244];}
+    function entrySignature2462(e){return uploadFingerprint(e,'detail');}
+    function currentEntries2462(){return collectProductEntries();}
+    function unsynced2462(entries){return entries.filter(e=>!state2462().synced.has(e.code));}
+    function changed2462(entries){return entries.filter(e=>state2462().synced.has(e.code)&&state2462().synced.get(e.code)!==entrySignature2462(e));}
+    function assertSeparate2462(entries,all){
+        const codes=new Set(entries.map(e=>e.code)),photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im)));
+        if(all.some(e=>!codes.has(e.code)&&e.members.some(m=>photos.has(m.im))))throw Error('本次照片同時含有其他批次的標籤。請使用新照片建立新商品，或用藍色同步按鈕確認更新原商品；避免舊商品一起發布。');
+    }
+    function noteSynced2462(entries){
+        const st=state2462(),codes=new Set(entries.map(e=>e.code));
+        entries.forEach(e=>{st.synced.set(e.code,entrySignature2462(e));st.uncertain.delete(e.code);});
+        // 若明確更新舊商品，拆除舊待發布批次中的相同商品，保留其他商品。
+        st.pending=st.pending.map(b=>{const remaining=b.items.filter(x=>!codes.has(x.code));return remaining.length===b.items.length?b:{...b,items:remaining,package:null};}).filter(b=>b.items.length);
+        const record={items:entries.map(e=>({code:e.code,signature:entrySignature2462(e)})),package:null};st.pending.push(record);return record;
+    }
+    function refreshLiveState2462(){
+        const st=state2462(),el=document.getElementById('live-batch-status-2462'),btn=document.getElementById('live-reopen-2462');
+        if(!el||!btn)return;
+        let pendingNew=0,updated=0;try{const entries=currentEntries2462();pendingNew=unsynced2462(entries).length;updated=changed2462(entries).length;}catch(e){}
+        el.textContent='本分頁：新商品 '+pendingNew+' 筆｜待確認發布 '+st.pending.length+' 批'+(updated?'｜已同步商品有修改 '+updated+' 筆（藍色按鈕更新）':'')+(st.uncertain.size?'｜有未確認寫入，請先查後台':'');
+        btn.disabled=!st.pending.length;btn.textContent='📂 開啟待發布批次（'+st.pending.length+'）';
+    }
     let activeWorkspace244 = "live";
     const workspace244 = {live:null,qinfei:null};
     const workspaceLabels244 = {live:"連線",qinfei:"親飛"};
@@ -416,7 +446,7 @@
         if (pendingBadgeCallback) {
             pendingBadgeCallback(code, jpy, colors, pendingBadge.x, pendingBadge.y, pendingBadge.cw, pendingBadge.ch);
             const badge=pendingBadge.existingData||imageFiles[currentImgIndex]?.badges.find(b=>b.code===code);
-            if(badge){badge.title=document.getElementById('modal-title').value.trim();rememberDailyCode234(code);}
+            if(badge){badge.title=document.getElementById('modal-title').value.trim();rememberDailyCode234(code);refreshLiveState2462();}
             pendingBadge=null;pendingBadgeCallback=null;
         }
     }
@@ -811,7 +841,7 @@
         const modal=document.getElementById('clear-photos-modal');
         if(modal.style.display==='flex')return;
         clearPhotosPreviousFocus=document.activeElement;
-        document.getElementById('clear-photos-count').textContent='本次只清空「'+workspaceLabels244[activeWorkspace244]+'」分頁 '+imageFiles.length+' 張照片，另一分頁不受影響。';
+        document.getElementById('clear-photos-count').textContent='本次只清空「'+workspaceLabels244[activeWorkspace244]+'」分頁 '+imageFiles.length+' 張照片，另一分頁不受影響。'+(state2462().pending.length?' 注意：本分頁待發布批次也會清除，請先確認 LINE 已發送。':'');
         modal.style.display='flex';
         document.querySelector('.container').inert=true;
         document.getElementById('clear-photos-back').focus({preventScroll:true});
@@ -835,7 +865,7 @@
         if(document.getElementById('clear-photos-modal').style.display!=='flex')return;
         if(batchBusy||loadingPhotos||exportingPhotos){closeClearPhotosConfirm();return showToast('請先完成目前的圖片處理或同步，再清空。');}
         closeClearPhotosConfirm();
-        sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
+        state2462().pending=[];sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
         pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
         ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-title','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
         try{localStorage.removeItem('promoText:'+activeWorkspace244);if(activeWorkspace244==='live')localStorage.removeItem('promoText');}catch(e){}
@@ -852,6 +882,7 @@
     }
 
     function renderThumbnailStrip() {
+        refreshLiveState2462();
         let strip = document.getElementById('thumbnail-strip');
         document.getElementById('photo-count').textContent=`${workspaceLabels244[activeWorkspace244]}照片：${imageFiles.length} / ${MAX_PHOTOS} 張`;
         if (imageFiles.length === 0) { strip.innerHTML = '<p style="margin: 0 auto; color: #a0aec0; font-size: 14px; font-weight: bold;">目前尚無圖片，請點擊上方按鈕上傳</p>'; return; }
@@ -860,8 +891,10 @@
             let activeClass = (idx === currentImgIndex) ? 'active' : '';
             let hasBadgesClass = (obj.badges.length > 0) ? 'has-badges' : '';
             let groupMark=obj.badges.some(b=>b.groupId)?'<span style="position:absolute;bottom:3px;left:3px;background:#319795;color:white;border-radius:4px;padding:2px 4px;font-size:10px;">共用</span>':'';
+            const done=obj.badges.length&&obj.badges.every(b=>state2462().synced.has(String(b.code).toUpperCase()));
+            const syncMark=done?'<span style="position:absolute;top:3px;left:3px;background:#16865b;color:white;border-radius:4px;padding:2px 4px;font-size:10px;z-index:1;">已同步</span>':'';
             html += `<div class="thumbnail-wrap ${activeClass} ${hasBadgesClass}" onclick="switchImage(${idx})">
-                    <img src="${obj.fileDataUrl}">${groupMark}<div class="badge-count">${obj.badges.length}</div></div>`;
+                    <img src="${obj.fileDataUrl}">${groupMark}${syncMark}<div class="badge-count">${obj.badges.length}</div></div>`;
         });
         strip.innerHTML = html;
     }
@@ -1156,7 +1189,7 @@
     // v23.3 — 雲端圖片分級壓縮，選擇性預上傳，保持匯出標價圖畫質與原本 GAS API。
     function uploadFingerprint(entry,quality){
         const members=entry.groupId?entry.members:[{index:entry.members[0].index,im:entry.members[0].im}];
-        return JSON.stringify(['v243-soft-kawaii',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[m.index,m.im.badges])]);
+        return JSON.stringify(['v243-soft-kawaii',quality,entry.groupId||null,document.getElementById('size-slider').value,members.map(m=>[photoId2462(m.im),m.im.badges])]);
     }
     function uploadProfile(quality,count){
         if(quality==='detail') return {edge:count>1?1500:960,min:count>1?1200:800,quality:0.76,target:(count>1?260:130)*1024};
@@ -1223,7 +1256,7 @@
     function uploadTasks233(entries,quality){
         const tasks=new Map();
         entries.forEach(entry=>{
-            const key=entry.groupId?'group:'+entry.groupId:'photo:'+entry.members[0].index;
+            const key=entry.groupId?'group:'+entry.groupId+':'+photoId2462(entry.members[0].im):'photo:'+photoId2462(entry.members[0].im);
             if(!tasks.has(key)){
                 const fingerprint=uploadFingerprint(entry,quality),cached=uploadedPhotoCache.get(key);
                 tasks.set(key,{key,fingerprint,cached:cached&&cached.fingerprint===fingerprint?cached:null,entry,entries:[]});
@@ -1290,7 +1323,7 @@
     async function relayCall238(action,secret,images){
         let result;
         try{result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action,relaySecret:secret,images})},120000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));}
-        catch(e){throw uploadError237(e.name==='AbortError'?'手機 → GAS 回應逾時（120 秒），圖片上傳結果未確認':'手機 → GAS 連線失敗，請確認以 Safari 開啟及 GAS 部署是否正常','network');}
+        catch(e){throw uploadError237(e.name==='AbortError'?'手機 → GAS 回應逾時（120 秒），圖片上傳結果未確認':'手機 → GAS 連線失敗（可能為網路、跨來源或部署問題）；請以 Safari 開啟，先按儲存驗證碼並測試 GAS 連線','network');}
         let data;try{data=JSON.parse(result.text);}catch(e){throw uploadError237('GAS 未回傳代傳 JSON（HTTP '+result.status+'），請確認已部署 v23.9 並保留原部署網址','api');}
         if(!result.ok||!data.ok)throw uploadError237(String(data.message||'GAS 代傳失敗').split(secret).join('[已隱藏驗證碼]'),data.kind||'api',result.status);
         return data;
@@ -1304,9 +1337,9 @@
         catch(e){status.textContent='❌ '+safeUploadMessage237(e.message);}
         finally{batchBusy=false;btn.disabled=relayInput238.disabled=false;}
     }
-    async function syncPipeline233(btn,preuploadOnly){
+    async function syncPipeline233(btn,preuploadOnly,selectedEntries){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        let entries;try{entries=collectProductEntries();}catch(e){return alert(e.message);}
+        let entries;try{entries=selectedEntries||collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
         const originalText=btn.innerText,started=performance.now(),qualityEl=document.getElementById('upload-quality'),quality=qualityEl.value;
         const transportEl=document.getElementById('upload-transport'),mode=transportEl.value,key=uploadKeyOverride237||IMGBB_API_KEY;
@@ -1349,19 +1382,31 @@
             await Promise.all(Array.from({length:Math.min(4,tasks.length)},()=>worker()));
             if(mode==='relay'&&relayQueue.length){
                 relayQueue.sort((a,b)=>a.index-b.index);
-                attemptsNotice='正在由 GAS 平行代傳 '+relayQueue.length+' 張圖片…';progress();
-                try{
-                    const response=await relayCall238('imageRelayV238',relaySecret,relayQueue.map(x=>x.image));
-                    if(!Array.isArray(response.results)||response.results.length!==relayQueue.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
-                    relayQueue.forEach((q,i)=>{
-                        const r=response.results[i];
-                        if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
-                            uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
-                            results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
-                            if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
-                        }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
-                    });
-                }catch(e){failed+=relayQueue.length;errors.push('GAS 代傳：'+safeUploadMessage237(e.message));}
+                // 每批最多三張、Base64 約 650 KB；大型單張維持 GAS 原本限制。
+                const chunks=[];let chunk=[],chunkBytes=0;
+                for(const q of relayQueue){if(chunk.length&&(chunk.length>=3||chunkBytes+q.image.length>650000)){chunks.push(chunk);chunk=[];chunkBytes=0;}chunk.push(q);chunkBytes+=q.image.length;}if(chunk.length)chunks.push(chunk);
+                let stopRelay=null;
+                for(let ci=0;ci<chunks.length;ci++){
+                    const part=chunks[ci];attemptsNotice='GAS 代傳第 '+(ci+1)+'/'+chunks.length+' 批（'+part.length+' 張）…';progress();
+                    try{
+                        if(stopRelay)throw stopRelay;
+                        let response;
+                        for(let attempt=0;attempt<2;attempt++){
+                            try{response=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));break;}
+                            catch(e){if(attempt||e.kind!=='network')throw e;attemptsNotice='GAS 圖片傳輸中斷，正在重試本小批一次…';progress();await sleep237(900);}
+                        }
+                        if(!Array.isArray(response.results)||response.results.length!==part.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
+                        part.forEach((q,i)=>{
+                            const r=response.results[i];
+                            if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
+                                uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
+                                results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
+                                if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
+                            }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
+                        });
+                    }catch(e){failed+=part.length;errors.push('GAS 代傳第 '+(ci+1)+' 批：'+safeUploadMessage237(e.message));if(['network','auth','config','rate'].includes(e.kind))stopRelay=e;}
+                    progress();
+                }
                 attemptsNotice='圖床結果：Cloudinary '+providerCounts.cloudinary+' 張｜ImgBB '+providerCounts.imgbb+' 張';progress();
             }
 
@@ -1372,62 +1417,103 @@
             }
             if(preuploadOnly){syncReport('✅ 圖片已預先上傳，尚未建立商品。請按正式同步。\n'+detail);showToast('✅ 圖片已就緒，尚未建檔');return;}
             const batchData=results.flat();phase='backend';
+            entries.forEach(e=>state2462().uncertain.add(e.code));
             btn.innerText='⏳ 正在確認 Google 後台寫入...';syncReport(detail+'\n正在等待 Google 後台確認…');backendStarted=performance.now();
             const result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})},45000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));
             if(!result.ok||result.text.trim()!=='success')throw Error('Google 後台 HTTP '+result.status+'：'+safeUploadMessage237(result.text));
             const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
             syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
             showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
+            noteSynced2462(entries);renderThumbnailStrip();
             return true;
         }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');alert('❌ '+msg+'\n'+why);}
         finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;}
     }
     // v24.6-LiveShare：必須收到 GAS success 後才允許分享，無法自行選取聊天室或代按送出。
-    let liveSharePackage25113=null, liveShareSending25113=false;
-    function liveShareSignature25113(entries){
-        return JSON.stringify([sessionEpoch,activeWorkspace244,document.getElementById('size-slider').value,entries.map(e=>[e.code,uploadFingerprint(e,'detail')])]);
+    let liveSharePackage25113=null, liveShareSending25113=false, liveRecord2462=null;
+    function entriesForRecord2462(record){
+        const all=currentEntries2462(),byCode=new Map(all.map(e=>[e.code,e]));
+        const entries=record.items.map(x=>{const e=byCode.get(x.code);if(!e||entrySignature2462(e)!==x.signature||state2462().synced.get(x.code)!==x.signature)throw Error('待發布商品已修改或移除：'+x.code+'。請用藍色同步按鈕確認更新，或恢復原標籤。');return e;});
+        assertSeparate2462(entries,all);return entries;
+    }
+    function confirmUncertain2462(entries){
+        const codes=entries.filter(e=>state2462().uncertain.has(e.code)).map(e=>e.code);
+        return !codes.length||confirm('以下商品先前未收到後台寫入確認：'+codes.join('、')+'。請先到商品列表確認實際狀態。確定要以相同代碼重新同步（可能更新既有商品）嗎？');
     }
     async function prepareLiveShare25113(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        let entries,signature,oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value,greeting=document.getElementById('promo-text').value.trim();
-        if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
-        try{entries=collectProductEntries();if(!entries.length)throw Error('請先為照片標價');signature=liveShareSignature25113(entries);if(mode!=='legacy')buildLineCopy(oaId,greeting,entries,'quick');}
+        let entries;
+        try{const all=currentEntries2462();entries=unsynced2462(all);if(!entries.length){if(state2462().pending.length)return reopenLiveBatch2462();return showToast('沒有新商品可同步；已發布的商品不會重送。');}assertSeparate2462(entries,all);if(!confirmUncertain2462(entries))return;}
         catch(e){return alert(e.message);}
-        const originalText=btn.innerText;btn.disabled=true;liveSharePackage25113=null;
-        let synced=false;
+        let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value;
+        if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
+        try{if(mode!=='legacy')buildLineCopy(oaId,'',entries,'quick');}catch(e){return alert(e.message);}
+        const old=btn.innerText;btn.disabled=true;
+        try{if(await syncPipeline233(btn,false,entries)!==true)return;const st=state2462();await openLiveBatch2462(st.pending[st.pending.length-1]);}
+        finally{btn.disabled=false;btn.innerText=old;refreshLiveState2462();}
+    }
+    async function reopenLiveBatch2462(){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        const pending=state2462().pending;if(!pending.length)return showToast('沒有待發布批次');
+        // 按最早批次開啟；新商品同步時仍直接開啟本次新批次。
+        await openLiveBatch2462(pending[0]);
+    }
+    async function openLiveBatch2462(record){
+        if(!record||batchBusy||loadingPhotos||exportingPhotos)return;
+        const st=state2462();if(!st.pending.includes(record))return;
+        batchBusy=true;exportingPhotos=true;
         try{
-            synced=await syncPipeline233(btn,false)===true;
-            if(!synced)return;
-            if(signature!==liveShareSignature25113(collectProductEntries()))throw Error('同步期間標籤已變動，請確認後台資料後重新準備分享。');
-            batchBusy=true;exportingPhotos=true;btn.innerText='⏳ 準備圖片與文案…';
-            const shortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t):Promise.resolve(null);
-            const files=[],originalIndex=currentImgIndex;
-            try{
-                for(let i=0;i<imageFiles.length;i++){
-                    if(!imageFiles[i].badges.length)continue;
-                    const im=imageFiles[i].imgElement;currentImgIndex=i;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
-                    // 使用標價後的原圖，不從圖床重新下載；限制長邊以減少手機分享記憶體負擔。
-                    const out=document.createElement('canvas');
-                    try{const scale=Math.min(1,1600/Math.max(canvas.width,canvas.height));out.width=Math.max(1,Math.round(canvas.width*scale));out.height=Math.max(1,Math.round(canvas.height*scale));const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(canvas,0,0,out.width,out.height);const blob=await encodeJpeg237(out,0.88);if(!blob||!blob.size)throw Error('照片編碼失敗');files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+(i+1)+'.jpg',{type:'image/jpeg'}));}
-                    finally{out.width=out.height=1;}
-                }
-            }finally{if(originalIndex>=0)switchImage(originalIndex);}
-            const short=await shortPromise;
-            if(signature!==liveShareSignature25113(collectProductEntries()))throw Error('準備期間標籤已變動，請重新同步後再分享。');
-            if(!files.length)throw Error('沒有可分享的標價照片');
-            const text=short?buildShortLineCopy242(greeting,entries,short.links):buildLineCopy(oaId,greeting,entries,mode);
-            liveSharePackage25113={files,text,signature};
+            const entries=entriesForRecord2462(record);
+            if(!record.package){
+                let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value,greeting=document.getElementById('promo-text').value.trim();
+                if(!oaId)throw Error('請先設定 LINE 官方帳號 ID');if(!oaId.startsWith('@'))oaId='@'+oaId;
+                if(mode!=='legacy')buildLineCopy(oaId,greeting,entries,'quick');
+                const shortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t):Promise.resolve(null);
+                const photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im))),files=[],originalIndex=currentImgIndex;
+                try{
+                    for(let i=0;i<imageFiles.length;i++){
+                        if(!photos.has(imageFiles[i]))continue;
+                        const im=imageFiles[i].imgElement;currentImgIndex=i;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
+                        const out=document.createElement('canvas');
+                        try{const scale=Math.min(1,1600/Math.max(canvas.width,canvas.height));out.width=Math.max(1,Math.round(canvas.width*scale));out.height=Math.max(1,Math.round(canvas.height*scale));const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(canvas,0,0,out.width,out.height);const blob=await encodeJpeg237(out,0.88);if(!blob||!blob.size)throw Error('照片編碼失敗');files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+entries[0].code+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}
+                        finally{out.width=out.height=1;}
+                    }
+                }finally{if(originalIndex>=0)switchImage(originalIndex);}
+                const short=await shortPromise;entriesForRecord2462(record);
+                if(!files.length)throw Error('沒有可分享的標價照片');
+                const text=short?buildShortLineCopy242(greeting,entries,short.links):buildLineCopy(oaId,greeting,entries,mode);
+                record.package={files,text,note:short?.note||''};
+            }
+            liveRecord2462=record;liveSharePackage25113=record.package;
+            const {files,text,note}=record.package;
             document.getElementById('live-share-text').value=text;
-            document.getElementById('live-share-status').textContent='✅ Google 後台已確認 '+entries.length+' 筆商品｜'+files.length+' 張標價照片已就緒。'+(short&&short.note?'\n'+short.note:'')+'\n請選擇分享方式。';
+            document.getElementById('live-share-status').textContent='✅ 本批已同步 '+entries.length+' 筆商品｜'+files.length+' 張標價照片。\n代碼：'+entries.map(e=>e.code).join('、')+(note?'\n'+note:'')+'\n請在 LINE 確認圖文已發送，再按完成本批。重新分享不會重送後台。';
             const supports=d=>{try{return !!navigator.share&&!!navigator.canShare&&navigator.canShare(d);}catch(e){return false;}};
             document.getElementById('live-share-combined').disabled=!supports({files,text});
             document.getElementById('live-share-images').disabled=!supports({files});
             document.getElementById('live-share-text-only').disabled=!navigator.share;
             document.getElementById('live-share-modal').style.display='flex';document.querySelector('.container').inert=true;
-        }catch(e){alert((synced?'商品已同步，不必重送；可使用原有複製及匯出按鈕。\n':'')+safeUploadMessage237(e.message));}
-        finally{batchBusy=false;exportingPhotos=false;btn.disabled=false;btn.innerText=originalText;}
+        }catch(e){alert('本批已同步後台，不必重送。待發布批次仍保留。\n'+safeUploadMessage237(e.message));}
+        finally{batchBusy=false;exportingPhotos=false;refreshLiveState2462();}
     }
-    function closeLiveShare25113(){if(liveShareSending25113)return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;document.getElementById('live-share-prepare-btn').focus();}
+    function closeLiveShare25113(){if(liveShareSending25113)return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-prepare-btn').focus();}
+    function finishLiveBatch2462(){
+        if(liveShareSending25113||!liveRecord2462)return;
+        const st=state2462(),record=liveRecord2462;
+        try{
+            const entries=entriesForRecord2462(record),photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im)));
+            if(!confirm('已確認 LINE 社群中的本批圖片及文案均已發送？確認後只移除本批 '+photos.size+' 張照片，不刪除後台商品，其他照片保留。'))return;
+            const old=imageFiles[currentImgIndex];
+            st.pending=st.pending.filter(b=>b!==record);
+            // 快取以照片物件 ID 為鍵，移除已發布照片不影響其他照片的快取。
+            const removedIds=new Set([...photos].map(photoId2462));
+            for(const key of uploadedPhotoCache.keys()){if(removedIds.has(Number(key.split(':').pop())))uploadedPhotoCache.delete(key);}
+            imageFiles=imageFiles.filter(im=>!photos.has(im));currentImgIndex=imageFiles.indexOf(old);
+            closeLiveShare25113();
+            if(imageFiles.length){switchImage(currentImgIndex>=0?currentImgIndex:0);}else{currentImgIndex=-1;canvas.width=canvas.height=1;canvas.style.display='none';document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();}
+            showToast('✅ 本批已完成，其他照片及後台商品保留');
+        }catch(e){alert(e.message);}
+    }
     async function copyLiveShare25113(){
         if(!liveSharePackage25113||liveShareSending25113)return;
         const field=document.getElementById('live-share-text');
@@ -1446,8 +1532,21 @@
         }catch(e){showToast(e.name==='AbortError'?'分享已取消，資料仍保留':'分享未完成，請改用其他方式');}
         finally{liveShareSending25113=false;}
     }
-    function prepareBackendPhotos(btn){return syncPipeline233(btn,true);}
-    function syncAllToBackend(btn){return syncPipeline233(btn,false);}
+    function prepareBackendPhotos(btn){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        try{const all=currentEntries2462(),entries=[...unsynced2462(all),...changed2462(all)];if(!entries.length)return showToast('沒有新商品或修改需要預上傳');return syncPipeline233(btn,true,entries);}
+        catch(e){alert(e.message);}
+    }
+    function syncAllToBackend(btn){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        try{const all=currentEntries2462();if(!all.length)return showToast('沒有可同步商品');let entries=[...unsynced2462(all),...changed2462(all)];
+            if(!entries.length){if(!confirm('目前商品都已同步。確定要手動重新同步全部（更新既有商品）？'))return;entries=all;}
+            // 手動更新同照片的全部代碼，避免更新圖片卻只更新其中一個商品。
+            const selected=new Set(entries.map(e=>e.code));let count=-1;while(count!==selected.size){count=selected.size;const photos=new Set(all.filter(e=>selected.has(e.code)).flatMap(e=>e.members.map(m=>m.im)));all.forEach(e=>{if(e.members.some(m=>photos.has(m.im)))selected.add(e.code);});}entries=all.filter(e=>selected.has(e.code));
+            if(entries.some(e=>state2462().synced.has(e.code))&&!confirm('本次含已同步商品，將更新後台相同代碼。確定繼續？'))return;
+            if(!confirmUncertain2462(entries))return;return syncPipeline233(btn,false,entries);
+        }catch(e){alert(e.message);}
+    }
     function undoLastBadge(){
         if(batchBusy)return showToast('正在同步，請稍後');
         if(currentImgIndex===-1)return;

@@ -174,6 +174,22 @@
     </div>
 </div>
 
+<!-- v24.6-LiveShare：同步確認後的分享準備，原匯出工具不變。 -->
+<div id="live-share-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="live-share-title" style="z-index:10003;">
+  <div class="modal-content" style="width:480px;box-sizing:border-box;">
+    <span class="close-modal-btn" onclick="closeLiveShare25113()">×</span>
+    <h3 id="live-share-title" style="margin:0 24px 12px 0;">⚡ LINE 直播分享</h3>
+    <p id="live-share-status" role="status" style="font-size:13px;line-height:1.6;white-space:pre-line;"></p>
+    <textarea id="live-share-text" aria-label="LINE 推播文案" readonly style="width:100%;box-sizing:border-box;height:150px;border:1px solid #c6d4e1;border-radius:10px;padding:10px;font:inherit;font-size:14px;"></textarea>
+    <button id="live-share-combined" class="btn btn-success" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('combined')">📲 分享圖片＋文案（選擇 LINE）</button>
+    <button id="live-share-copy" class="btn btn-warning" type="button" style="width:100%;margin-top:8px;" onclick="copyLiveShare25113()">📋 複製文案</button>
+    <button id="live-share-images" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('images')">🖼️ 僅分享標價圖片</button>
+    <button id="live-share-text-only" class="btn btn-dark" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('text')">💬 僅分享文案</button>
+    <p style="font-size:12px;line-height:1.6;color:#4a5568;">分享選單不代表已發送。若 LINE 不接受圖文一起分享，先複製文案，再分享圖片，於聊天室貼上文案。社群不一定出現在分享選單；此時使用原本圖片複製／儲存方式。請在 LINE 內確認圖片、文字及商品連結都有送出。</p>
+    <button id="live-share-close" class="btn btn-secondary" type="button" style="width:100%;" onclick="closeLiveShare25113()">返回標價工具（保留照片）</button>
+  </div>
+</div>
+
 <!-- 清空照片二次確認：返回不修改任何工作資料。 -->
 <div id="clear-photos-modal" class="modal-overlay" style="z-index:10002;" role="alertdialog" aria-modal="true" aria-labelledby="clear-photos-title" aria-describedby="clear-photos-description">
     <div class="modal-content" style="width:380px;box-sizing:border-box;max-width:calc(100% - 32px);text-align:center;">
@@ -289,6 +305,8 @@
         <button id="preupload-btn" type="button" class="btn btn-dark" style="width:100%;" onclick="prepareBackendPhotos(this)">⚡ 預先上傳圖片（不建檔）</button>
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
+    <button id="live-share-prepare-btn" type="button" class="btn btn-success" onclick="prepareLiveShare25113(this)" style="width:100%;margin-top:16px;padding:18px;font-size:17px;">⚡ 同步後台＋準備 LINE 分享</button>
+    <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後直接開啟分享準備視窗，不必先下載圖片。LINE 仍需自行選擇群組及送出；若 LINE 忽略文案，可分別分享圖片及複製文字。</p>
     <button id="sync-backend-btn" class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
 </div>
 
@@ -1358,8 +1376,73 @@
             const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
             syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
             showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
+            return true;
         }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');alert('❌ '+msg+'\n'+why);}
         finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;}
+    }
+    // v24.6-LiveShare：必須收到 GAS success 後才允許分享，無法自行選取聊天室或代按送出。
+    let liveSharePackage25113=null, liveShareSending25113=false;
+    function liveShareSignature25113(entries){
+        return JSON.stringify([sessionEpoch,activeWorkspace244,document.getElementById('size-slider').value,entries.map(e=>[e.code,uploadFingerprint(e,'detail')])]);
+    }
+    async function prepareLiveShare25113(btn){
+        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        let entries,signature,oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value,greeting=document.getElementById('promo-text').value.trim();
+        if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
+        try{entries=collectProductEntries();if(!entries.length)throw Error('請先為照片標價');signature=liveShareSignature25113(entries);if(mode!=='legacy')buildLineCopy(oaId,greeting,entries,'quick');}
+        catch(e){return alert(e.message);}
+        const originalText=btn.innerText;btn.disabled=true;liveSharePackage25113=null;
+        let synced=false;
+        try{
+            synced=await syncPipeline233(btn,false)===true;
+            if(!synced)return;
+            if(signature!==liveShareSignature25113(collectProductEntries()))throw Error('同步期間標籤已變動，請確認後台資料後重新準備分享。');
+            batchBusy=true;exportingPhotos=true;btn.innerText='⏳ 準備圖片與文案…';
+            const shortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t):Promise.resolve(null);
+            const files=[],originalIndex=currentImgIndex;
+            try{
+                for(let i=0;i<imageFiles.length;i++){
+                    if(!imageFiles[i].badges.length)continue;
+                    const im=imageFiles[i].imgElement;currentImgIndex=i;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
+                    // 使用標價後的原圖，不從圖床重新下載；限制長邊以減少手機分享記憶體負擔。
+                    const out=document.createElement('canvas');
+                    try{const scale=Math.min(1,1600/Math.max(canvas.width,canvas.height));out.width=Math.max(1,Math.round(canvas.width*scale));out.height=Math.max(1,Math.round(canvas.height*scale));const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(canvas,0,0,out.width,out.height);const blob=await encodeJpeg237(out,0.88);if(!blob||!blob.size)throw Error('照片編碼失敗');files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+(i+1)+'.jpg',{type:'image/jpeg'}));}
+                    finally{out.width=out.height=1;}
+                }
+            }finally{if(originalIndex>=0)switchImage(originalIndex);}
+            const short=await shortPromise;
+            if(signature!==liveShareSignature25113(collectProductEntries()))throw Error('準備期間標籤已變動，請重新同步後再分享。');
+            if(!files.length)throw Error('沒有可分享的標價照片');
+            const text=short?buildShortLineCopy242(greeting,entries,short.links):buildLineCopy(oaId,greeting,entries,mode);
+            liveSharePackage25113={files,text,signature};
+            document.getElementById('live-share-text').value=text;
+            document.getElementById('live-share-status').textContent='✅ Google 後台已確認 '+entries.length+' 筆商品｜'+files.length+' 張標價照片已就緒。'+(short&&short.note?'\n'+short.note:'')+'\n請選擇分享方式。';
+            const supports=d=>{try{return !!navigator.share&&!!navigator.canShare&&navigator.canShare(d);}catch(e){return false;}};
+            document.getElementById('live-share-combined').disabled=!supports({files,text});
+            document.getElementById('live-share-images').disabled=!supports({files});
+            document.getElementById('live-share-text-only').disabled=!navigator.share;
+            document.getElementById('live-share-modal').style.display='flex';document.querySelector('.container').inert=true;
+        }catch(e){alert((synced?'商品已同步，不必重送；可使用原有複製及匯出按鈕。\n':'')+safeUploadMessage237(e.message));}
+        finally{batchBusy=false;exportingPhotos=false;btn.disabled=false;btn.innerText=originalText;}
+    }
+    function closeLiveShare25113(){if(liveShareSending25113)return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;document.getElementById('live-share-prepare-btn').focus();}
+    async function copyLiveShare25113(){
+        if(!liveSharePackage25113||liveShareSending25113)return;
+        const field=document.getElementById('live-share-text');
+        try{await navigator.clipboard.writeText(field.value);showToast('✅ 已複製文案，可於 LINE 貼上');}
+        catch(e){field.focus();field.select();field.setSelectionRange(0,field.value.length);showToast('請長按選取文字並複製');}
+    }
+    async function sendLiveShare25113(mode){
+        if(!liveSharePackage25113||liveShareSending25113)return;
+        const {files,text}=liveSharePackage25113;
+        const data=mode==='combined'?{files,text}:mode==='images'?{files}:{text};
+        liveShareSending25113=true;
+        try{
+            // 直接由使用者按鈕觸發，避免上傳 await 後 iOS 的暫時使用者授權已過期。
+            if(!navigator.share||(data.files&&(!navigator.canShare||!navigator.canShare(data))))throw Error('目前瀏覽器不支援此分享方式');
+            await navigator.share(data);showToast('已交給系統分享選單，請在 LINE 確認送出');
+        }catch(e){showToast(e.name==='AbortError'?'分享已取消，資料仍保留':'分享未完成，請改用其他方式');}
+        finally{liveShareSending25113=false;}
     }
     function prepareBackendPhotos(btn){return syncPipeline233(btn,true);}
     function syncAllToBackend(btn){return syncPipeline233(btn,false);}

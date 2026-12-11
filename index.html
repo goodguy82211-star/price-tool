@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.5 自訂快捷詞｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.6.1 直播快速分享｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -233,7 +233,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.5)
+        ⚡ 連線標價與推播工具 (v24.6.1)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -266,6 +266,8 @@
         <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
         <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
         <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
+        <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">⚡ 同步後台＋準備 LINE 分享</button>
+        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.6.1 快速分享入口：本按鈕與頁面底部綠色按鈕相同，擇一使用即可，不必先按藍色同步按鈕。</p>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -305,7 +307,7 @@
         <button id="preupload-btn" type="button" class="btn btn-dark" style="width:100%;" onclick="prepareBackendPhotos(this)">⚡ 預先上傳圖片（不建檔）</button>
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
-    <button id="live-share-prepare-btn" type="button" class="btn btn-success" onclick="prepareLiveShare25113(this)" style="width:100%;margin-top:16px;padding:18px;font-size:17px;">⚡ 同步後台＋準備 LINE 分享</button>
+    <button id="live-share-prepare-btn" type="button" class="btn btn-success" onclick="prepareLiveShare25113(this)" style="width:100%;margin-top:16px;padding:18px;font-size:17px;background:#16865b;">⚡ 同步後台＋準備 LINE 分享</button>
     <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後直接開啟分享準備視窗，不必先下載圖片。LINE 仍需自行選擇群組及送出；若 LINE 忽略文案，可分別分享圖片及複製文字。</p>
     <button id="sync-backend-btn" class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
 </div>

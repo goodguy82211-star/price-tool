@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.8 極速並行接力｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.9 智慧標價引導＋並行接力｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -46,7 +46,7 @@
         
         .tip { font-size: 13px; color: #718096; margin-top: 8px; line-height: 1.6; background: #f0f4f8; padding: 12px 15px; border-left: 4px solid #3182ce; border-radius: 8px; margin-bottom: 15px;}
         
-        #toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #132c4d; color: white; padding: 14px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-weight: bold; font-size: 14px; display: none; z-index: 9999; white-space: nowrap; border-left: 5px solid #319795; }
+        #toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #132c4d; color: white; padding: 14px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-weight: bold; font-size: 14px; display: none; z-index: 9999; max-width: calc(100vw - 32px); text-align: center; white-space: normal; line-height: 1.45; border-left: 5px solid #319795; }
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(19, 44, 77, 0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
         .modal-content { background: white; padding: 25px 20px 20px 20px; border-radius: 20px; max-width: 90%; max-height: 90%; overflow-y: auto; position: relative; }
@@ -177,7 +177,7 @@
     </div>
 </div>
 
-<!-- v24.8-LiveShare：單屏直達捷徑與完成動作，備援方式收進折疊區。 -->
+<!-- v24.9-LiveShare：單屏直達捷徑與完成動作，備援方式收進折疊區。 -->
 <div id="live-share-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="live-share-title" style="z-index:10003;">
   <div class="modal-content" style="width:480px;box-sizing:border-box;padding:20px 18px;">
     <span class="close-modal-btn" onclick="closeLiveShare25113()">×</span>
@@ -254,7 +254,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.8)
+        ⚡ 連線標價與推播工具 (v24.9)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -277,20 +277,20 @@
     
     <div class="copy-section">
         <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
-        <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
+        <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！&#10;趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
         <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
         <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
           <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
           <option value="quick">🎀 精簡選款（每項商品一條連結）</option>
           <option value="legacy">原版款式直連（每款各自連結）</option>
         </select>
-        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
+        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先幫照片標價並同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
         <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
         <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
         <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
         <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
-        <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
-        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.8：GAS 雙批平行代傳＋寫入時並行預抓短網址與產圖。綠色按鈕只同步本分頁新商品，完成後秒開「小魔丸直播發文」捷徑分享視窗，發完可一鍵清空直接選下一批。</p>
+        <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">本分頁：新商品 0 筆｜待確認發布 0 批</p>
+        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.9：尚未標價時按綠色按鈕可直接開啟批次標價；手機點擊畫布標價防手抖優化。GAS 雙批平行代傳＋寫入時並行預抓短網址與產圖。</p>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -349,7 +349,7 @@
     let batchSerial = 0;
     let batchBusy = false;
     let uploadedPhotoCache = new Map();
-    // v24.8：各分頁獨立保留同步回執、待發布批次與不確定寫入紀錄（本次工作階段）。
+    // v24.9：各分頁獨立保留同步回執、待發布批次與不確定寫入紀錄（本次工作階段）。
     const liveState2462={live:{synced:new Map(),pending:[],uncertain:new Set()},qinfei:{synced:new Map(),pending:[],uncertain:new Set()}};
     const photoIds2462=new WeakMap();let photoSerial2462=0;
     function photoId2462(im){if(!photoIds2462.has(im))photoIds2462.set(im,++photoSerial2462);return photoIds2462.get(im);}
@@ -365,16 +365,32 @@
     function noteSynced2462(entries){
         const st=state2462(),codes=new Set(entries.map(e=>e.code));
         entries.forEach(e=>{st.synced.set(e.code,entrySignature2462(e));st.uncertain.delete(e.code);});
-        // 若明確更新舊商品，拆除舊待發布批次中的相同商品，保留其他商品。
         st.pending=st.pending.map(b=>{const remaining=b.items.filter(x=>!codes.has(x.code));return remaining.length===b.items.length?b:{...b,items:remaining,package:null};}).filter(b=>b.items.length);
         const record={items:entries.map(e=>({code:e.code,signature:entrySignature2462(e)})),package:null};st.pending.push(record);return record;
     }
+    // v24.9：明確顯示未標價張數，並動態切換綠色主按鈕引導文字，避免未標價誤按時出現誤導提示。
     function refreshLiveState2462(){
         const st=state2462(),el=document.getElementById('live-batch-status-2462'),btn=document.getElementById('live-reopen-2462');
         if(!el||!btn)return;
-        let pendingNew=0,updated=0;try{const entries=currentEntries2462();pendingNew=unsynced2462(entries).length;updated=changed2462(entries).length;}catch(e){}
-        el.textContent='本分頁：新商品 '+pendingNew+' 筆｜待確認發布 '+st.pending.length+' 批'+(updated?'｜已同步商品有修改 '+updated+' 筆（藍色按鈕更新）':'')+(st.uncertain.size?'｜有未確認寫入，請先查後台':'');
+        const untaggedCount=imageFiles.filter(im=>!im.badges.length).length;
+        let totalTagged=0,pendingNew=0,updated=0;
+        try{
+            const entries=currentEntries2462();
+            totalTagged=entries.length;
+            pendingNew=unsynced2462(entries).length;
+            updated=changed2462(entries).length;
+        }catch(e){}
+        el.textContent='本分頁：新商品 '+pendingNew+' 筆'+(untaggedCount?'｜尚未標價 '+untaggedCount+' 張':'')+'｜待確認發布 '+st.pending.length+' 批'+(updated?'｜已同步商品有修改 '+updated+' 筆（藍色按鈕更新）':'')+(st.uncertain.size?'｜有未確認寫入，請先查後台':'');
         btn.disabled=!st.pending.length;btn.textContent='📂 開啟待發布批次（'+st.pending.length+'）';
+        if(!batchBusy){
+            const actionBtns=['live-share-top-btn','live-share-prepare-btn'].map(id=>document.getElementById(id)).filter(Boolean);
+            let label='🚀 同步後台＋準備社群發文',bg='#16865b';
+            if(pendingNew>0){label='🚀 同步後台＋準備社群發文（'+pendingNew+' 筆新商品）';bg='#16865b';}
+            else if(st.pending.length>0){label='📂 開啟待發布社群視窗（'+st.pending.length+' 批）';bg='#2f855a';}
+            else if(imageFiles.length>0&&totalTagged===0){label='🏷️ 尚有 '+untaggedCount+' 張未標價・點我批次標價';bg='#2b6cb0';}
+            else if(updated>0){label='☁️ 有 '+updated+' 筆修改・請按下方藍色按鈕更新';bg='#4a5568';}
+            actionBtns.forEach(b=>{b.textContent=label;b.style.background=bg;});
+        }
     }
     let activeWorkspace244 = "live";
     const workspace244 = {live:null,qinfei:null};
@@ -387,9 +403,9 @@
     
     let currentMode = 'click'; 
     let isDragging = false, dragTargetIndex = -1, dragOffsetX = 0, dragOffsetY = 0;
-    let isClick = true, startX = 0, startY = 0;
+    let isClick = true, startX = 0, startY = 0, startClientX = 0, startClientY = 0;
     let isDrawingBox = false, boxCurrentX = 0, boxCurrentY = 0;
-    let lastTapTime = 0; 
+    let lastTapTime = 0, lastTouchTime249 = 0;
 
     let exchangeRates = [
         { limit: 1000, rate: 0.30 }, { limit: 2000, rate: 0.27 },
@@ -417,6 +433,7 @@
             const directCb = document.getElementById('shortcut-direct-text-248');
             if(directCb) directCb.checked = localStorage.getItem(shortcutDirectStorage248) === '1';
         } catch(e) {}
+        refreshLiveState2462();
     });
 
     function toggleColor(color, el) {
@@ -697,12 +714,14 @@
         try{if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error();await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((resolve,reject)=>out.toBlob(v=>v?resolve(v):reject(Error()),'image/png'))})]);showToast('✅ 合併商品圖已複製');}
         catch(e){if(epoch!==sessionEpoch)return;document.getElementById('export-image-result').src=out.toDataURL('image/jpeg',0.9);document.getElementById('image-export-modal').style.display='flex';}
     }
+    let toastTimer249 = null;
     function showToast(msg) {
         let toast = document.getElementById('toast');
         if (!toast) return;
         toast.innerText = msg;
         toast.style.display = 'block';
-        setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        if (toastTimer249) clearTimeout(toastTimer249);
+        toastTimer249 = setTimeout(() => { toast.style.display = 'none'; toastTimer249 = null; }, 3200);
     }
 
     function savePromoText() { localStorage.setItem("promoText:"+activeWorkspace244, document.getElementById('promo-text').value); }
@@ -831,7 +850,7 @@
             for(let i=0;i<files.length;i+=3)results.push(...await Promise.allSettled(files.slice(i,i+3).map(loadLocalPhoto)));
             const good=results.filter(r=>r.status==='fulfilled').map(r=>r.value),start=imageFiles.length;
             imageFiles.push(...good);renderThumbnailStrip();if(good.length&&currentImgIndex===-1)switchImage(start);
-            showToast(`✅ 載入 ${good.length} 張（目前 ${imageFiles.length}/${MAX_PHOTOS} 張）${good.length!==files.length?'，部分照片讀取失敗':''}`);
+            showToast(`✅ 載入 ${good.length} 張（目前 ${imageFiles.length}/${MAX_PHOTOS} 張）${good.length!==files.length?'，部分照片讀取失敗':''}，請點照片或「一次標價」`);
         }finally{loadingPhotos=false;}
     });
 
@@ -1030,7 +1049,7 @@
         let clientX = e.clientX, clientY = e.clientY;
         if (e.touches && e.touches.length > 0) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
         else if (e.changedTouches && e.changedTouches.length > 0) { clientX = e.changedTouches[0].clientX; clientY = e.changedTouches[0].clientY; }
-        return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
+        return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height), clientX, clientY };
     }
 
     // v24.8：支援傳入任意離屏畫布 context 與寬度，主畫布與背景壓縮互不干擾。
@@ -1074,12 +1093,15 @@
         return false;
     }
 
+    // v24.9：改用螢幕 CSS 像素判斷單擊防手抖（12px），避免手機觸控輕微滑動點不出標價面板。
     function handlePointerDown(e) {
         if (currentImgIndex === -1 || batchBusy) return;
+        if (e.type === 'touchstart') lastTouchTime249 = Date.now();
+        else if (e.type === 'mousedown' && Date.now() - lastTouchTime249 < 600) return;
         let currentTime = new Date().getTime(); let tapLength = currentTime - lastTapTime;
         const pos = getPointerPos(e);
         if (tapLength < 300 && tapLength > 0) { if (triggerDoubleTap(pos)) { e.preventDefault(); return; } }
-        lastTapTime = currentTime; startX = pos.x; startY = pos.y; isClick = true;
+        lastTapTime = currentTime; startX = pos.x; startY = pos.y; startClientX = pos.clientX; startClientY = pos.clientY; isClick = true;
 
         let badges = imageFiles[currentImgIndex].badges;
         for (let i = badges.length - 1; i >= 0; i--) {
@@ -1093,6 +1115,7 @@
 
     function handlePointerMove(e) {
         if (currentImgIndex === -1) return;
+        if (e.type === 'mousemove' && Date.now() - lastTouchTime249 < 600) return;
         if (isDragging || isDrawingBox) { e.preventDefault(); }
         const pos = getPointerPos(e);
         if (isDragging && dragTargetIndex !== -1) {
@@ -1104,11 +1127,13 @@
             ctx.strokeRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY);
             ctx.fillStyle = "rgba(229, 62, 62, 0.2)"; ctx.fillRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY); ctx.restore();
         } else {
-            if (Math.abs(pos.x - startX) > 5 || Math.abs(pos.y - startY) > 5) isClick = false; 
+            if (Math.hypot(pos.clientX - startClientX, pos.clientY - startClientY) > 12) isClick = false; 
         }
     }
 
     function handlePointerUp(e) {
+        if (e.type === 'touchend') lastTouchTime249 = Date.now();
+        else if (e.type === 'mouseup' && Date.now() - lastTouchTime249 < 600) return;
         if (currentImgIndex === -1 || batchBusy || document.getElementById('batch-price-modal').style.display==='flex' || document.getElementById('badge-input-modal').style.display==='flex') {isDragging=false;dragTargetIndex=-1;isDrawingBox=false;return;}
         if (isDragging) { isDragging = false; dragTargetIndex = -1; } 
         else if (isDrawingBox) {
@@ -1283,7 +1308,6 @@
             tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||'',productChannel:activeWorkspace244});
         });return [...tasks.values()];
     }
-    // v24.8：純離屏畫布壓縮，4 條平行 worker 零競態、主畫面不閃爍。
     async function prepareUploadBlob237(task,quality){
         const entry=task.entry;
         if(entry.groupId){
@@ -1406,7 +1430,6 @@
                 relayQueue.sort((a,b)=>a.index-b.index);
                 const chunks=[];let chunk=[],chunkBytes=0;
                 for(const q of relayQueue){if(chunk.length&&(chunk.length>=3||chunkBytes+q.image.length>650000)){chunks.push(chunk);chunk=[];chunkBytes=0;}chunk.push(q);chunkBytes+=q.image.length;}if(chunk.length)chunks.push(chunk);
-                // v24.8：GAS 代傳改為 2 批平行（每批維持 ≤3 張／650 KB），大幅減少等待。
                 let stopRelay=null,nextChunk=0,doneChunks=0;
                 async function relayWorker(){
                     while(nextChunk<chunks.length){
@@ -1445,7 +1468,6 @@
             const batchData=results.flat();phase='backend';
             entries.forEach(e=>state2462().uncertain.add(e.code));
             btn.innerText='⏳ 寫入後台＋預備發文素材...';syncReport(detail+'\n正在等待 Google 後台確認（同時背景預備分享圖與短網址）…');backendStarted=performance.now();
-            // v24.8：寫入 Google 後台同時，通知呼叫端並行預抓短網址與產出分享圖。
             if(typeof onBackendStart==='function'){try{onBackendStart();}catch(e){}}
             const result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})},45000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));
             if(!result.ok||result.text.trim()!=='success')throw Error('Google 後台 HTTP '+result.status+'：'+safeUploadMessage237(result.text));
@@ -1455,10 +1477,10 @@
             noteSynced2462(entries);renderThumbnailStrip();
             return true;
         }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');alert('❌ '+msg+'\n'+why);}
-        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;}
+        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;refreshLiveState2462();}
     }
 
-    // v24.8-LiveShare：並行預產分享素材、單屏直達按鈕、已分享免二次確認。
+    // v24.9-LiveShare：並行預產分享素材、單屏直達按鈕、已分享免二次確認、未標價直引導。
     let liveSharePackage25113=null, liveShareSending25113=false, liveRecord2462=null;
     let liveShareReturnFocus248=null, liveBatchShared248=false;
     let shortcutCopied247=false;
@@ -1489,7 +1511,6 @@
             const payload=directText?{files,text}:{files};
             if(!navigator.share||!navigator.canShare||!navigator.canShare(payload))throw Error('share-unavailable');
             if(directText){
-                // 單擊直傳：不經過 clipboard await，保留 iOS 原始手勢授權直接呼叫分享。
                 updateShortcut247('已開啟分享表單（圖＋文直傳）。請選「小魔丸直播發文」，不要直接選 LINE。');
                 await navigator.share(payload);
                 liveBatchShared248=true;refreshFinishButtons248();
@@ -1553,14 +1574,34 @@
     }
     async function prepareLiveShare25113(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        if(!imageFiles.length){
+            showToast('⚠️ 尚未上傳照片，請先從相簿選擇照片');
+            document.getElementById('image-loader').click();
+            return;
+        }
         let entries;
-        try{const all=currentEntries2462();entries=unsynced2462(all);if(!entries.length){if(state2462().pending.length)return reopenLiveBatch2462();return showToast('沒有新商品可同步；已發布的商品不會重送。');}assertSeparate2462(entries,all);if(!confirmUncertain2462(entries))return;}
-        catch(e){return alert(e.message);}
+        try{
+            const all=currentEntries2462();
+            entries=unsynced2462(all);
+            if(!entries.length){
+                if(state2462().pending.length)return reopenLiveBatch2462();
+                if(!all.length){
+                    showToast('⚠️ 這 '+imageFiles.length+' 張照片尚未標價，已開啟批次標價面板');
+                    openBatchPrice();
+                    return;
+                }
+                const updated=changed2462(all);
+                if(updated.length)return showToast('⚠️ 有 '+updated.length+' 筆已同步商品修改了標籤，請按下方藍色按鈕更新後台');
+                return showToast('目前標價商品皆已同步完成；若要更新原商品，請按下方藍色按鈕');
+            }
+            assertSeparate2462(entries,all);
+            if(!confirmUncertain2462(entries))return;
+        }catch(e){return alert(e.message);}
         let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value;
         if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
         try{if(mode!=='legacy')buildLineCopy(oaId,'',entries,'quick');}catch(e){return alert(e.message);}
         liveShareReturnFocus248=btn;
-        const old=btn.innerText;btn.disabled=true;
+        btn.disabled=true;
         let prewarmPromise=null;
         try{
             const ok=await syncPipeline233(btn,false,entries,()=>{
@@ -1571,7 +1612,7 @@
             if(ok!==true)return;
             const st=state2462();
             await openLiveBatch2462(st.pending[st.pending.length-1],prewarmPromise);
-        }finally{btn.disabled=false;btn.innerText=old;refreshLiveState2462();}
+        }finally{btn.disabled=false;refreshLiveState2462();}
     }
     async function reopenLiveBatch2462(){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
@@ -1669,12 +1710,12 @@
     }
     function prepareBackendPhotos(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        try{const all=currentEntries2462(),entries=[...unsynced2462(all),...changed2462(all)];if(!entries.length)return showToast('沒有新商品或修改需要預上傳');return syncPipeline233(btn,true,entries);}
+        try{const all=currentEntries2462(),entries=[...unsynced2462(all),...changed2462(all)];if(!entries.length)return showToast(!all.length?'尚未幫照片標價，請先標價再預上傳':'沒有新商品或修改需要預上傳');return syncPipeline233(btn,true,entries);}
         catch(e){alert(e.message);}
     }
     function syncAllToBackend(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        try{const all=currentEntries2462();if(!all.length)return showToast('沒有可同步商品');let entries=[...unsynced2462(all),...changed2462(all)];
+        try{const all=currentEntries2462();if(!all.length){if(imageFiles.length){showToast('⚠️ 尚未幫照片標價，已開啟批次標價面板');openBatchPrice();return;}return showToast('沒有可同步商品');}let entries=[...unsynced2462(all),...changed2462(all)];
             if(!entries.length){if(!confirm('目前商品都已同步。確定要手動重新同步全部（更新既有商品）？'))return;entries=all;}
             const selected=new Set(entries.map(e=>e.code));let count=-1;while(count!==selected.size){count=selected.size;const photos=new Set(all.filter(e=>selected.has(e.code)).flatMap(e=>e.members.map(m=>m.im)));all.forEach(e=>{if(e.members.some(m=>photos.has(m.im)))selected.add(e.code);});}entries=all.filter(e=>selected.has(e.code));
             if(entries.some(e=>state2462().synced.has(e.code))&&!confirm('本次含已同步商品，將更新後台相同代碼。確定繼續？'))return;

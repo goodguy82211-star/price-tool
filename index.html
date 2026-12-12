@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.8 圖片優先分享｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.9 精簡操作｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -181,24 +181,19 @@
     <h3 id="live-share-title" style="margin:0 24px 12px 0;">⚡ LINE 社群直播發文</h3>
     <p id="live-share-status" role="status" style="font-size:13px;line-height:1.6;white-space:pre-line;"></p>
     <textarea id="live-share-text" aria-label="LINE 推播文案" readonly style="width:100%;box-sizing:border-box;height:150px;border:1px solid #c6d4e1;border-radius:10px;padding:10px;font:inherit;font-size:14px;"></textarea>
-    <div style="background:#edf7f1;border:1px solid #b7dbca;border-radius:12px;padding:12px;margin-top:10px;">
-      <strong style="color:#18734a;">LINE 社群縮圖模式（推薦）</strong>
-      <p style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0;">複製本批文案並分享標價圖片到「小魔丸直播發文」捷徑。捷徑會儲存照片到小魔丸直播相簿、打開 LINE。請在社群內一次多選本批照片並傳送，再貼上文案。</p>
-      <button id="live-share-shortcut-247" type="button" class="btn btn-success" style="width:100%;background:#16865b;white-space:normal;padding:15px;" onclick="startShortcut247()">🚀 複製文案＋開啟捷徑分享</button>
-      <p id="live-shortcut-status-247" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0 0;">分享表單請選「小魔丸直播發文」，不要直接選 LINE。</p>
-    </div>
-    <p style="font-size:12px;color:#718096;margin:12px 0 0;">原本分享方式（備援）</p>
     <button id="live-share-combined" class="btn btn-success" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('combined')">📲 分享圖片＋文案（先圖片）</button>
     <p id="live-ordered-status-248" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e61;margin:8px 0 0;"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button id="live-ordered-reset-248" type="button" class="btn btn-secondary" style="font-size:12px;padding:8px;margin-top:6px;" hidden onclick="resetOrderedShare248()">重新分享圖片</button>
       <button id="live-ordered-retry-text-248" type="button" class="btn btn-secondary" style="font-size:12px;padding:8px;margin-top:6px;" hidden onclick="sendLiveShare25113('orderedRetryText')">重新分享文案</button>
     </div>
-    <button id="live-share-copy" class="btn btn-warning" type="button" style="width:100%;margin-top:8px;" onclick="copyLiveShare25113()">📋 複製文案</button>
-    <button id="live-share-images" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('images')">🖼️ 僅分享標價圖片</button>
-    <button id="live-share-text-only" class="btn btn-dark" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('text')">💬 僅分享文案</button>
-    <p style="font-size:12px;line-height:1.6;color:#4a5568;">圖片與文案分開分享，請兩次選擇同一個 LINE 聊天室，並在圖片送出後才分享文案。系統分享完成不代表聊天室已收到。社群不一定出現在分享選單；此時可用原本捷徑／圖片儲存及複製文案方式。</p>
-    <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:0 0 8px;background:#16865b;" onclick="finishLiveBatch2462()">✅ 已確認 LINE 發布・移除本批照片</button>
+    <div style="background:#edf7f1;border:1px solid #b7dbca;border-radius:12px;padding:12px;margin-top:10px;">
+      <strong style="color:#18734a;">LINE 社群縮圖模式（備案）</strong>
+      <p style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0;">複製本批文案並分享標價圖片到「小魔丸直播發文」捷徑。捷徑會儲存照片到小魔丸直播相簿、打開 LINE。請在社群內一次多選本批照片並傳送，再貼上文案。</p>
+      <button id="live-share-shortcut-247" type="button" class="btn btn-success" style="width:100%;background:#16865b;white-space:normal;padding:15px;" onclick="startShortcut247()">🚀 複製文案＋開啟捷徑分享</button>
+      <p id="live-shortcut-status-247" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0 0;">分享表單請選「小魔丸直播發文」，不要直接選 LINE。</p>
+    </div>
+    <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:12px 0 8px;background:#16865b;" onclick="finishLiveBatch2462()">✅ 已確認 LINE 發布・移除本批照片</button>
     <button id="live-share-close" class="btn btn-secondary" type="button" style="width:100%;" onclick="closeLiveShare25113()">返回標價工具（保留照片）</button>
   </div>
 </div>
@@ -220,8 +215,8 @@
         <div style="font-size:36px;line-height:1.2;margin-bottom:10px;" aria-hidden="true">⚠️</div>
         <h3 id="clear-photos-title" style="color:#9b2c2c;margin:0 0 14px;font-size:21px;">清空全部照片前，請確認</h3>
         <div id="clear-photos-description" style="background:#fff5f5;border:1px solid #feb2b2;border-radius:12px;padding:14px;line-height:1.65;">
-            <strong style="display:block;color:#c53030;font-size:18px;">確定已經複製 LINE 推播文案？</strong>
-            <p style="margin:8px 0 0;font-size:14px;color:#742a2a;">尚未複製文案或儲存標價圖片，請按「返回」。</p>
+            <strong style="display:block;color:#c53030;font-size:18px;">本次仍有照片尚未同步後台！</strong>
+            <p style="margin:8px 0 0;font-size:14px;color:#742a2a;">包含未標價、未完成同步或同步後又修改的照片。若要保留，請按「返回」。</p>
         </div>
         <p id="clear-photos-count" style="color:#4a5568;font-weight:bold;margin:14px 0 6px;"></p>
         <p style="font-size:13px;line-height:1.6;color:#718096;margin:0 0 18px;">照片、價格標籤、批次設定與本次推播文案將被清空，且無法復原。已同步的商品、訂單及系統設定不受影響。</p>
@@ -257,7 +252,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.8)
+        ⚡ 連線標價與推播工具 (v24.9)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -271,10 +266,6 @@
         <button class="btn btn-success" onclick="openBatchPrice()">⚡ 多張照片・一次標價</button>
         <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
         <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
-        <button class="btn btn-warning" onclick="copyCurrentImageToClipboard()">✂️ 複製當前圖片</button>
-        <button class="btn btn-success" onclick="downloadAllImages()">🚀 一鍵儲存標價圖</button>
-        <button class="btn btn-dark" onclick="exportCurrentGroup()">🖼️ 複製共用商品合併圖</button>
-        <button class="btn btn-danger" onclick="undoLastBadge()">↩️ 復原標籤</button>
         <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
     </div>
     
@@ -293,7 +284,7 @@
         <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
         <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
         <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
-        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.8：綠色按鈕只同步本分頁新商品，完成後可複製文案並開啟「小魔丸直播發文」捷徑分享。舊批次請用待發布入口。藍色按鈕可更新既有商品。原本獨立複製文案／儲存圖片功能仍以工作區照片為準。</p>
+        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">綠色按鈕只同步本分頁新商品，完成後優先分享圖片＋文案；社群捷徑為備案。舊批次請用待發布入口；已同步商品如需更新，請展開「測試使用」內的藍色同步按鈕。</p>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -311,7 +302,9 @@
         <canvas id="photo-canvas" style="display:none;"></canvas>
     </div>
 
-    <div style="margin-top:18px;padding:12px;background:#eef3f8;border:1px solid #c6d4e1;border-radius:12px;">
+    <details id="test-tools-249" style="margin-top:18px;padding:12px;background:#eef3f8;border:1px solid #c6d4e1;border-radius:12px;">
+        <summary style="cursor:pointer;font-weight:bold;padding:8px 2px;min-height:24px;">🧪 測試使用</summary>
+        <div style="padding-top:12px;">
         <label for="upload-quality" style="display:block;font-weight:bold;margin-bottom:6px;">☁️ 後台圖片畫質</label>
         <select id="upload-quality" style="width:100%;padding:10px;border:1px solid #c6d4e1;border-radius:8px;background:white;font:inherit;box-sizing:border-box;" onchange="document.getElementById('sync-report').textContent='已切換畫質；下次同步將依新設定處理。'">
             <option value="fast" selected>高速壓縮（連線採購推薦）</option>
@@ -334,8 +327,9 @@
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
     <button id="live-share-prepare-btn" type="button" class="btn btn-success" onclick="prepareLiveShare25113(this)" style="width:100%;margin-top:16px;padding:18px;font-size:17px;background:#16865b;">🚀 同步後台＋準備社群發文</button>
-    <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後直接開啟分享準備視窗，不必先下載圖片。LINE 仍需自行選擇群組及送出；圖片優先分享會分兩次開啟分享選單，原本獨立圖片與文案匯出仍可使用。</p>
+    <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後開啟分享視窗；先分享圖片，再分享文案，請兩次選擇同一個 LINE 聊天室。</p>
     <button id="sync-backend-btn" class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
+    </details>
 </div>
 
 <script>
@@ -369,7 +363,7 @@
         const st=state2462(),codes=new Set(entries.map(e=>e.code));
         entries.forEach(e=>{st.synced.set(e.code,entrySignature2462(e));st.uncertain.delete(e.code);});
         // 若明確更新舊商品，拆除舊待發布批次中的相同商品，保留其他商品。
-        st.pending=st.pending.map(b=>{const remaining=b.items.filter(x=>!codes.has(x.code));return remaining.length===b.items.length?b:{...b,items:remaining,package:null};}).filter(b=>b.items.length);
+        st.pending=st.pending.map(b=>{const remaining=b.items.filter(x=>!codes.has(x.code));return remaining.length===b.items.length?b:{items:remaining,package:null};}).filter(b=>b.items.length);
         const record={items:entries.map(e=>({code:e.code,signature:entrySignature2462(e)})),package:null};st.pending.push(record);return record;
     }
     function refreshLiveState2462(){
@@ -579,7 +573,7 @@
         if(groupId && !members.length) return;
         const existing=members[0]?.b;
         const eligible=imageFiles.map((im,index)=>({im,index})).filter(({im})=>groupId?im.badges.some(b=>b.groupId===groupId):!im.badges.length);
-        if(!eligible.length) return alert('沒有未標價照片；已標價照片請雙擊編輯或先復原標籤。');
+        if(!eligible.length) return alert('沒有未標價照片；已標價照片請雙擊編輯。');
         document.getElementById('batch-heading').textContent=groupId?'✏️ 編輯共用商品':'⚡ 多張照片・一次標價';
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value===(existing?.groupMode||'variants');el.disabled=!!groupId;});
         document.getElementById('batch-jpy').value=existing?.jpy||'';
@@ -696,13 +690,6 @@
             const x=(i%cols)*cell,y=72+Math.floor(i/cols)*(cell+caption),pic=im.imgElement,scale=Math.min((cell-12)/pic.width,(cell-12)/pic.height),w=pic.width*scale,h=pic.height*scale;
             c.drawImage(pic,x+(cell-w)/2,y+(cell-h)/2,w,h);c.fillStyle='#6b5960';c.font='bold 30px sans-serif';c.fillText(b.variant||('照片 '+(i+1)),x+cell/2,y+cell+caption/2,cell-20);
         });return out;
-    }
-    async function exportCurrentGroup(){
-        if(currentImgIndex<0)return alert('請先選擇照片');
-        const b=imageFiles[currentImgIndex].badges.find(b=>b.groupId);if(!b)return alert('此照片不屬於共用商品，請先批次標價。');
-        const out=renderGroupComposite(groupMembers(b.groupId)),epoch=sessionEpoch;
-        try{if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error();await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((resolve,reject)=>out.toBlob(v=>v?resolve(v):reject(Error()),'image/png'))})]);showToast('✅ 合併商品圖已複製');}
-        catch(e){if(epoch!==sessionEpoch)return;document.getElementById('export-image-result').src=out.toDataURL('image/jpeg',0.9);document.getElementById('image-export-modal').style.display='flex';}
     }
     function showToast(msg) {
         let toast = document.getElementById('toast');
@@ -857,12 +844,22 @@
         catch(err){showToast('⚠️ 照片讀取失敗');}finally{loadingPhotos=false;}
     });
 
-    // 清空前只顯示確認視窗，絕不預先修改照片、標籤或文案。
+    // v24.9：逐一核對本分頁照片與正式同步回執；僅預上傳圖床不算建檔。
+    function allCurrentPhotosSynced249(){
+        if(!imageFiles.length)return true;
+        if(imageFiles.some(im=>!im.badges.length))return false;
+        try{
+            const entries=currentEntries2462(),st=state2462();
+            return entries.length>0&&entries.every(e=>!st.uncertain.has(e.code)&&st.synced.get(e.code)===entrySignature2462(e));
+        }catch(e){return false;}
+    }
+    // 未同步才顯示確認；已同步則直接清空，不再詢問 LINE 文案。
     let clearPhotosPreviousFocus = null;
     function clearAllPhotos(){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理或同步，再清空。');
         const modal=document.getElementById('clear-photos-modal');
         if(modal.style.display==='flex')return;
+        if(allCurrentPhotosSynced249())return performClearAllPhotos249();
         clearPhotosPreviousFocus=document.activeElement;
         document.getElementById('clear-photos-count').textContent='本次只清空「'+workspaceLabels244[activeWorkspace244]+'」分頁 '+imageFiles.length+' 張照片，另一分頁不受影響。'+(state2462().pending.length?' 注意：本分頁待發布批次也會清除，請先確認 LINE 已發送。':'');
         modal.style.display='flex';
@@ -888,6 +885,9 @@
         if(document.getElementById('clear-photos-modal').style.display!=='flex')return;
         if(batchBusy||loadingPhotos||exportingPhotos){closeClearPhotosConfirm();return showToast('請先完成目前的圖片處理或同步，再清空。');}
         closeClearPhotosConfirm();
+        performClearAllPhotos249();
+    }
+    function performClearAllPhotos249(){
         state2462().pending=[];sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
         pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
         ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-title','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
@@ -929,49 +929,6 @@
         canvas.width = img.width; canvas.height = img.height;
         document.getElementById('placeholder-text').style.display = 'none';
         canvas.style.display = 'block'; redrawCanvas();
-    }
-
-    function copyCurrentImageToClipboard() {
-        if (currentImgIndex === -1) return alert("請先選擇照片！");
-        const epoch=sessionEpoch;
-        try {
-            canvas.toBlob(blob => {
-                if(epoch!==sessionEpoch)return;
-                if(!blob) throw new Error("blob failed");
-                navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => {
-                    showToast("✅ 當前圖片已複製到剪貼簿！可直接去 LINE 貼上");
-                }).catch(err => {
-                    if(epoch!==sessionEpoch)return;
-                    document.getElementById('export-image-result').src = canvas.toDataURL('image/jpeg', 0.9);
-                    document.getElementById('image-export-modal').style.display = 'flex';
-                });
-            }, 'image/png');
-        } catch(e) {
-            document.getElementById('export-image-result').src = canvas.toDataURL('image/jpeg', 0.9);
-            document.getElementById('image-export-modal').style.display = 'flex';
-        }
-    }
-
-    async function downloadAllImages() {
-        if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
-        if (imageFiles.length === 0) return alert("沒有圖片可匯出！");
-        exportingPhotos=true;
-        try {
-        let validImages = imageFiles.filter(img => img.badges.length > 0);
-        if (validImages.length === 0) validImages = imageFiles; 
-        showToast(`⏳ 正在準備 ${validImages.length} 張圖片...`);
-        let originalIndex = currentImgIndex; let filesToShare = [];
-        for (let i = 0; i < imageFiles.length; i++) {
-            if (!validImages.includes(imageFiles[i])) continue;
-            switchImage(i); await new Promise(r => setTimeout(r, 30)); 
-            let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-            filesToShare.push(new File([blob], `連線商品_${new Date().getTime()}_${i+1}.jpg`, { type: 'image/jpeg' }));
-        }
-        switchImage(originalIndex);
-        if (navigator.canShare && navigator.canShare({ files: filesToShare })) {
-            try { await navigator.share({ files: filesToShare, title: '連線商品圖' }); showToast("✅ 已開啟分享選單"); } catch (err) { showToast("⚠️ 分享已取消"); }
-        } else { showToast("⚠️ 您的瀏覽器不支援批次儲存，請使用【✂️ 複製當前圖片】"); }
-        } finally {exportingPhotos=false;}
     }
 
     // === LINE 推播文案產生 (支援顏色互動判斷) ===
@@ -1455,23 +1412,27 @@
     // v24.6-LiveShare：必須收到 GAS success 後才允許分享，無法自行選取聊天室或代按送出。
     let liveSharePackage25113=null, liveShareSending25113=false, liveRecord2462=null;
     // v24.7：僅在目前分享視窗保留「已複製」狀態，重新開啟批次需重新複製，避免剪貼簿已被其他批次覆蓋。
-    let shortcutCopied247=false;
+    let shortcutCopied247=false,shortcutManualCopy249=false;
+    function hasCompletedShare249(record){
+        return !!record&&(record.shortcutShared249===true||['confirm','done'].includes(record.orderedStage248));
+    }
     function updateShortcut247(message){
         const btn=document.getElementById('live-share-shortcut-247');
-        btn.textContent=shortcutCopied247?'📸 開啟捷徑分享（文案已複製）':'🚀 複製文案＋開啟捷徑分享';
+        btn.textContent=shortcutManualCopy249?'📸 已手動複製・開啟捷徑分享':shortcutCopied247?'📸 開啟捷徑分享（文案已複製）':'🚀 複製文案＋開啟捷徑分享';
         document.getElementById('live-shortcut-status-247').textContent=message;
     }
     async function startShortcut247(){
         if(!liveSharePackage25113||liveShareSending25113)return;
-        const {files,text}=liveSharePackage25113,btn=document.getElementById('live-share-shortcut-247');
+        const {files,text}=liveSharePackage25113,btn=document.getElementById('live-share-shortcut-247'),record=liveRecord2462;
         liveShareSending25113=true;btn.disabled=true;
         try{
             if(!navigator.share||!navigator.canShare||!navigator.canShare({files}))throw Error('share-unavailable');
+            if(shortcutManualCopy249){shortcutManualCopy249=false;shortcutCopied247=true;}
             if(!shortcutCopied247){
                 try{await navigator.clipboard.writeText(text);shortcutCopied247=true;}
                 catch(e){
                     const field=document.getElementById('live-share-text');field.focus();field.select();field.setSelectionRange(0,field.value.length);
-                    updateShortcut247('無法自動複製文案。請長按上方文字手動複製，再按下方「僅分享標價圖片」並選擇捷徑。');return;
+                    shortcutManualCopy249=true;updateShortcut247('無法自動複製文案。請長按上方文字手動複製，完成後再按本按鈕開啟捷徑分享。');return;
                 }
             }
             // iOS 可能在剪貼簿非同步操作後失去短暫使用者授權；此時讓下一次點擊直接呼叫分享，不重新同步。
@@ -1480,18 +1441,18 @@
             }
             updateShortcut247('✅ 文案已複製。請在分享表單選「小魔丸直播發文」，不要直接選 LINE。');
             await navigator.share({files});
-            // 系統分享完成不等於捷徑儲存或 LINE 發送完成，仍需人工確認。
-            shortcutCopied247=false;
+            // 記錄本批已執行備案分享；不等同 LINE 實際送達。
+            record.shortcutShared249=true;shortcutCopied247=false;shortcutManualCopy249=false;
             updateShortcut247('已交給系統分享。請確認捷徑已儲存照片，在 LINE 社群內多選照片並送出，再貼上文案。若需重試，請先確認相簿避免重複儲存。');
         }catch(e){
-            if(e.message==='share-unavailable')updateShortcut247('目前瀏覽器不支援整批圖片分享。請用 Safari，或保留照片並使用原本儲存圖片方式。');
+            if(e.message==='share-unavailable')updateShortcut247('目前瀏覽器不支援整批圖片分享。請用 Safari 重開本工具。');
             else if(e.name==='AbortError')updateShortcut247('分享已取消；本批資料仍保留。請確認相簿後再重試，不需要重新同步後台。');
-            else updateShortcut247(shortcutCopied247?'文案已複製，但系統未開啟分享。請再點一次綠色按鈕；若仍失敗，使用下方「僅分享標價圖片」。':'分享未完成，本批資料仍保留。請使用下方備援方式。');
+            else updateShortcut247(shortcutCopied247?'文案已複製，但系統未完成分享。請再點一次捷徑按鈕重試。':'分享未完成，本批資料仍保留。請重試捷徑或上方主要分享方式。');
         }finally{liveShareSending25113=false;btn.disabled=false;}
     }
     function entriesForRecord2462(record){
         const all=currentEntries2462(),byCode=new Map(all.map(e=>[e.code,e]));
-        const entries=record.items.map(x=>{const e=byCode.get(x.code);if(!e||entrySignature2462(e)!==x.signature||state2462().synced.get(x.code)!==x.signature)throw Error('待發布商品已修改或移除：'+x.code+'。請用藍色同步按鈕確認更新，或恢復原標籤。');return e;});
+        const entries=record.items.map(x=>{const e=byCode.get(x.code);if(!e||entrySignature2462(e)!==x.signature||state2462().synced.get(x.code)!==x.signature)throw Error('待發布商品已修改或移除：'+x.code+'。請展開「測試使用」，以藍色同步按鈕確認更新，或恢復原標籤。');return e;});
         assertSeparate2462(entries,all);return entries;
     }
     function confirmUncertain2462(entries){
@@ -1548,23 +1509,21 @@
             document.getElementById('live-share-status').textContent='✅ 本批已同步 '+entries.length+' 筆商品｜'+files.length+' 張標價照片。\n代碼：'+entries.map(e=>e.code).join('、')+(note?'\n'+note:'')+'\n請在 LINE 確認圖文已發送，再按完成本批。重新分享不會重送後台。';
             const supports=d=>{try{return !!navigator.share&&!!navigator.canShare&&navigator.canShare(d);}catch(e){return false;}};
             updateOrderedShare248();
-            document.getElementById('live-share-images').disabled=!supports({files});
-            shortcutCopied247=false;
+            shortcutCopied247=false;shortcutManualCopy249=false;
             updateShortcut247('分享表單請選「小魔丸直播發文」，不要直接選 LINE。');
             document.getElementById('live-share-shortcut-247').disabled=!supports({files});
-            if(!supports({files}))updateShortcut247('此瀏覽器不支援整批圖片分享，請使用 Safari 或原本圖片儲存方式。');
-            document.getElementById('live-share-text-only').disabled=!navigator.share;
+            if(!supports({files}))updateShortcut247('此瀏覽器不支援整批圖片分享，請使用 Safari。');
             document.getElementById('live-share-modal').style.display='flex';document.querySelector('.container').inert=true;
         }catch(e){alert('本批已同步後台，不必重送。待發布批次仍保留。\n'+safeUploadMessage237(e.message));}
         finally{batchBusy=false;exportingPhotos=false;refreshLiveState2462();}
     }
-    function closeLiveShare25113(){if(liveShareSending25113||document.getElementById('live-ordered-confirm-248').style.display==='flex')return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-prepare-btn').focus();}
+    function closeLiveShare25113(){if(liveShareSending25113||document.getElementById('live-ordered-confirm-248').style.display==='flex')return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-top-btn').focus();}
     function finishLiveBatch2462(){
         if(liveShareSending25113||!liveRecord2462)return;
         const st=state2462(),record=liveRecord2462;
         try{
             const entries=entriesForRecord2462(record),photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im)));
-            if(!confirm('已確認 LINE 社群中的本批圖片及文案均已發送？確認後只移除本批 '+photos.size+' 張照片，不刪除後台商品，其他照片保留。'))return;
+            if(!hasCompletedShare249(record)&&!confirm('本批尚未完成圖片＋文案分享或捷徑分享。仍要移除本批 '+photos.size+' 張照片嗎？後台商品不會刪除。'))return;
             const old=imageFiles[currentImgIndex];
             st.pending=st.pending.filter(b=>b!==record);
             // 快取以照片物件 ID 為鍵，移除已發布照片不影響其他照片的快取。
@@ -1576,12 +1535,6 @@
             showToast('✅ 本批已完成，其他照片及後台商品保留');
         }catch(e){alert(e.message);}
     }
-    async function copyLiveShare25113(){
-        if(!liveSharePackage25113||liveShareSending25113)return;
-        const field=document.getElementById('live-share-text'),record=liveRecord2462;
-        try{await navigator.clipboard.writeText(field.value);if(liveRecord2462===record){shortcutCopied247=true;updateShortcut247('✅ 文案已複製，可開啟捷徑分享。');}showToast('✅ 已複製文案，可於 LINE 貼上');}
-        catch(e){field.focus();field.select();field.setSelectionRange(0,field.value.length);showToast('請長按選取文字並複製');}
-    }
     // v24.8：以待發布 record 記錄本次工作階段的分享進度；不再將 files + text 同時交給 LINE。
     function orderedStage248(){return liveRecord2462?.orderedStage248||'images';}
     function canOrderedShare248(data){try{return !!navigator.share&&(!data.files||(!!navigator.canShare&&navigator.canShare(data)));}catch(e){return false;}}
@@ -1590,13 +1543,13 @@
         const stage=orderedStage248(),{files,text}=liveSharePackage25113;
         const btn=document.getElementById('live-share-combined'),reset=document.getElementById('live-ordered-reset-248'),retry=document.getElementById('live-ordered-retry-text-248');
         const labels={images:'📲 分享圖片＋文案（先圖片）',text:'② 已送出圖片・分享文案',confirm:'📲 確認本批 LINE 圖文發送',done:'✅ 本批圖文已確認發送'};
-        const hints={images:'① 先分享全部標價圖片至 LINE；返回後再分享文案。',text:'① 圖片已交給系統分享。請先確認圖片已在 LINE 送出，再按上方按鈕分享文案至同一聊天室。',confirm:'② 文案已交給系統分享。請核對 LINE 中的圖片、文案及連結；尚未確認不算完成。',done:'✅ 已由你確認 LINE 圖文送出。照片仍保留，可按下方「已確認 LINE 發布・移除本批照片」完成。'};
+        const hints={images:'① 先分享全部標價圖片至 LINE；返回後再分享文案。',text:'① 圖片已交給系統分享。請先確認圖片已在 LINE 送出，再按上方按鈕分享文案至同一聊天室。',confirm:'② 圖片與文案已交給系統分享。請核對 LINE；確認後可直接按下方完成本批。',done:'✅ 已由你確認 LINE 圖文送出。照片仍保留，可按下方「已確認 LINE 發布・移除本批照片」完成。'};
         btn.textContent=labels[stage];
         const supported=stage==='images'?canOrderedShare248({files})&&canOrderedShare248({text}):stage==='text'?canOrderedShare248({text}):true;
         btn.disabled=liveShareSending25113||!supported;
         reset.hidden=stage==='images';reset.disabled=liveShareSending25113;
         retry.hidden=stage!=='confirm';retry.disabled=liveShareSending25113||!canOrderedShare248({text});
-        document.getElementById('live-ordered-status-248').textContent=message||(!supported?'此瀏覽器不支援所需分享方式，請使用 Safari 或原本備援功能。':hints[stage]);
+        document.getElementById('live-ordered-status-248').textContent=message||(!supported?'此瀏覽器不支援所需分享方式，請使用 Safari 或下方捷徑備案。':hints[stage]);
     }
     function resetOrderedShare248(){
         if(!liveRecord2462||liveShareSending25113)return;
@@ -1616,7 +1569,7 @@
     }
     function confirmOrderedShare248(){
         if(!liveRecord2462||liveShareSending25113||orderedStage248()!=='confirm')return;
-        liveRecord2462.orderedStage248='done';updateOrderedShare248();openOrderedConfirm248();
+        liveRecord2462.orderedStage248='done';updateOrderedShare248();closeOrderedConfirm248();showToast('✅ LINE 圖文發送已確認');
     }
     function closeOrderedConfirm248(){
         document.getElementById('live-ordered-confirm-248').style.display='none';
@@ -1643,18 +1596,8 @@
         }
         if(completed&&!isImages)openOrderedConfirm248();
     }
-    async function sendLiveShare25113(mode){
-        if(!liveSharePackage25113||liveShareSending25113)return;
+    function sendLiveShare25113(mode){
         if(mode==='combined'||mode==='orderedRetryText')return shareOrdered248(mode==='orderedRetryText');
-        const {files,text}=liveSharePackage25113;
-        const data=mode==='images'?{files}:{text};
-        liveShareSending25113=true;
-        try{
-            // 直接由使用者按鈕觸發，避免上傳 await 後 iOS 的暫時使用者授權已過期。
-            if(!navigator.share||(data.files&&(!navigator.canShare||!navigator.canShare(data))))throw Error('目前瀏覽器不支援此分享方式');
-            await navigator.share(data);showToast('已交給系統分享選單，請在 LINE 確認送出');
-        }catch(e){showToast(e.name==='AbortError'?'分享已取消，資料仍保留':'分享未完成，請改用其他方式');}
-        finally{liveShareSending25113=false;}
     }
     function prepareBackendPhotos(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
@@ -1670,13 +1613,6 @@
             if(entries.some(e=>state2462().synced.has(e.code))&&!confirm('本次含已同步商品，將更新後台相同代碼。確定繼續？'))return;
             if(!confirmUncertain2462(entries))return;return syncPipeline233(btn,false,entries);
         }catch(e){alert(e.message);}
-    }
-    function undoLastBadge(){
-        if(batchBusy)return showToast('正在同步，請稍後');
-        if(currentImgIndex===-1)return;
-        const im=imageFiles[currentImgIndex],b=im.badges[im.badges.length-1];if(!b)return;
-        if(b.groupId){if(!confirm('此為共用商品，復原會移除本組所有照片的標籤（不刪除已同步的後台商品）。確定？'))return;imageFiles.forEach(img=>img.badges=img.badges.filter(x=>x.groupId!==b.groupId));}
-        else im.badges.pop();redrawCanvas();renderThumbnailStrip();
     }
 </script>
 </body>

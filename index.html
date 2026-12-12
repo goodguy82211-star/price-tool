@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.9 精簡操作｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.10 首頁精簡｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -252,7 +252,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.9)
+        ⚡ 連線標價與推播工具 (v24.10)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -269,23 +269,7 @@
         <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
     </div>
     
-    <div class="copy-section">
-        <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
-        <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
-        <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
-        <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
-          <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
-          <option value="quick">🎀 精簡選款（每項商品一條連結）</option>
-          <option value="legacy">原版款式直連（每款各自連結）</option>
-        </select>
-        <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
-        <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
-        <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
-        <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
-        <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
-        <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
-        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">綠色按鈕只同步本分頁新商品，完成後優先分享圖片＋文案；社群捷徑為備案。舊批次請用待發布入口；已同步商品如需更新，請展開「測試使用」內的藍色同步按鈕。</p>
-    </div>
+    <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin:0 0 15px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
     <div class="thumbnail-strip" id="thumbnail-strip">
@@ -304,6 +288,23 @@
 
     <details id="test-tools-249" style="margin-top:18px;padding:12px;background:#eef3f8;border:1px solid #c6d4e1;border-radius:12px;">
         <summary style="cursor:pointer;font-weight:bold;padding:8px 2px;min-height:24px;">🧪 測試使用</summary>
+        <div class="copy-section">
+            <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
+            <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
+            <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
+            <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
+              <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
+              <option value="quick">🎀 精簡選款（每項商品一條連結）</option>
+              <option value="legacy">原版款式直連（每款各自連結）</option>
+            </select>
+            <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
+            <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
+            <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
+            <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
+            <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
+            <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">綠色按鈕只同步本分頁新商品，完成後優先分享圖片＋文案；社群捷徑為備案。舊批次請用待發布入口；已同步商品如需更新，請展開「測試使用」內的藍色同步按鈕。</p>
+        </div>
+
         <div style="padding-top:12px;">
         <label for="upload-quality" style="display:block;font-weight:bold;margin-bottom:6px;">☁️ 後台圖片畫質</label>
         <select id="upload-quality" style="width:100%;padding:10px;border:1px solid #c6d4e1;border-radius:8px;background:white;font:inherit;box-sizing:border-box;" onchange="document.getElementById('sync-report').textContent='已切換畫質；下次同步將依新設定處理。'">

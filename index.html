@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.7 社群捷徑整合｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.8 圖片優先分享｜無框奶油Q版標籤)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -68,7 +68,7 @@
         .batch-photo-row { display:grid; grid-template-columns:auto 68px minmax(0,1fr); align-items:center; gap:9px; padding:9px 0; border-bottom:1px solid #e2e8f0; }
         .batch-photo-row img { width:68px; height:68px; object-fit:contain; border-radius:7px; background:#eef3f8; }
         .batch-photo-row input[type=checkbox] { width:19px; height:19px; accent-color:#319795; }
-        #batch-price-modal [hidden] { display:none !important; }
+        #batch-price-modal [hidden], #live-share-modal [hidden], #live-ordered-confirm-248 [hidden] { display:none !important; }
         .batch-summary { margin:12px 0; padding:10px; border-radius:9px; background:#e6fffa; color:#285e61; font-size:14px; line-height:1.5; }
         .batch-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
         .batch-row-actions button { border:1px solid #c6d4e1; background:white; color:#132c4d; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:bold; }
@@ -188,13 +188,29 @@
       <p id="live-shortcut-status-247" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0 0;">分享表單請選「小魔丸直播發文」，不要直接選 LINE。</p>
     </div>
     <p style="font-size:12px;color:#718096;margin:12px 0 0;">原本分享方式（備援）</p>
-    <button id="live-share-combined" class="btn btn-success" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('combined')">📲 分享圖片＋文案（選擇 LINE）</button>
+    <button id="live-share-combined" class="btn btn-success" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('combined')">📲 分享圖片＋文案（先圖片）</button>
+    <p id="live-ordered-status-248" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e61;margin:8px 0 0;"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="live-ordered-reset-248" type="button" class="btn btn-secondary" style="font-size:12px;padding:8px;margin-top:6px;" hidden onclick="resetOrderedShare248()">重新分享圖片</button>
+      <button id="live-ordered-retry-text-248" type="button" class="btn btn-secondary" style="font-size:12px;padding:8px;margin-top:6px;" hidden onclick="sendLiveShare25113('orderedRetryText')">重新分享文案</button>
+    </div>
     <button id="live-share-copy" class="btn btn-warning" type="button" style="width:100%;margin-top:8px;" onclick="copyLiveShare25113()">📋 複製文案</button>
     <button id="live-share-images" class="btn btn-primary" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('images')">🖼️ 僅分享標價圖片</button>
     <button id="live-share-text-only" class="btn btn-dark" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('text')">💬 僅分享文案</button>
-    <p style="font-size:12px;line-height:1.6;color:#4a5568;">分享選單不代表已發送。若 LINE 不接受圖文一起分享，先複製文案，再分享圖片，於聊天室貼上文案。社群不一定出現在分享選單；此時使用原本圖片複製／儲存方式。請在 LINE 內確認圖片、文字及商品連結都有送出。</p>
+    <p style="font-size:12px;line-height:1.6;color:#4a5568;">圖片與文案分開分享，請兩次選擇同一個 LINE 聊天室，並在圖片送出後才分享文案。系統分享完成不代表聊天室已收到。社群不一定出現在分享選單；此時可用原本捷徑／圖片儲存及複製文案方式。</p>
     <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:0 0 8px;background:#16865b;" onclick="finishLiveBatch2462()">✅ 已確認 LINE 發布・移除本批照片</button>
     <button id="live-share-close" class="btn btn-secondary" type="button" style="width:100%;" onclick="closeLiveShare25113()">返回標價工具（保留照片）</button>
+  </div>
+</div>
+
+<!-- v24.8：分享回傳後的人工確認；不把系統分享回傳誤認為 LINE 送達。 -->
+<div id="live-ordered-confirm-248" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="live-ordered-confirm-title-248" style="z-index:10004;">
+  <div class="modal-content" style="width:360px;max-width:calc(100% - 32px);box-sizing:border-box;text-align:center;">
+    <div id="live-ordered-confirm-icon-248" style="font-size:38px;" aria-hidden="true">📲</div>
+    <h3 id="live-ordered-confirm-title-248" style="margin:8px 0;color:#18734a;">圖文分享已交給系統</h3>
+    <p id="live-ordered-confirm-detail-248" style="white-space:pre-line;line-height:1.65;font-size:14px;margin:12px 0;"></p>
+    <button id="live-ordered-confirm-yes-248" type="button" class="btn btn-success" style="width:100%;background:#16865b;margin-bottom:8px;" onclick="confirmOrderedShare248()">✅ 已確認 LINE 圖文送出</button>
+    <button id="live-ordered-confirm-close-248" type="button" class="btn btn-secondary" style="width:100%;" onclick="closeOrderedConfirm248()">尚未確認・返回</button>
   </div>
 </div>
 
@@ -241,7 +257,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.7)
+        ⚡ 連線標價與推播工具 (v24.8)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -277,7 +293,7 @@
         <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin-top:10px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
         <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
         <p id="live-batch-status-2462" role="status" style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">新商品 0 筆｜待確認發布 0 批</p>
-        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.7：綠色按鈕只同步本分頁新商品，完成後可複製文案並開啟「小魔丸直播發文」捷徑分享。舊批次請用待發布入口。藍色按鈕可更新既有商品。原本獨立複製文案／儲存圖片功能仍以工作區照片為準。</p>
+        <p style="font-size:12px;color:#28634f;line-height:1.5;margin:8px 0 0;">v24.8：綠色按鈕只同步本分頁新商品，完成後可複製文案並開啟「小魔丸直播發文」捷徑分享。舊批次請用待發布入口。藍色按鈕可更新既有商品。原本獨立複製文案／儲存圖片功能仍以工作區照片為準。</p>
     </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
@@ -318,7 +334,7 @@
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
     <button id="live-share-prepare-btn" type="button" class="btn btn-success" onclick="prepareLiveShare25113(this)" style="width:100%;margin-top:16px;padding:18px;font-size:17px;background:#16865b;">🚀 同步後台＋準備社群發文</button>
-    <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後直接開啟分享準備視窗，不必先下載圖片。LINE 仍需自行選擇群組及送出；若 LINE 忽略文案，可分別分享圖片及複製文字。</p>
+    <p style="font-size:12px;color:#4a5568;line-height:1.6;margin:6px 0 0;">同步成功後直接開啟分享準備視窗，不必先下載圖片。LINE 仍需自行選擇群組及送出；圖片優先分享會分兩次開啟分享選單，原本獨立圖片與文案匯出仍可使用。</p>
     <button id="sync-backend-btn" class="btn btn-primary" onclick="syncAllToBackend(this)" style="width: 100%; margin-top: 20px; padding: 18px; font-size: 18px;">☁️ 批次確認並同步所有照片到後台</button>
 </div>
 
@@ -1531,7 +1547,7 @@
             document.getElementById('live-share-text').value=text;
             document.getElementById('live-share-status').textContent='✅ 本批已同步 '+entries.length+' 筆商品｜'+files.length+' 張標價照片。\n代碼：'+entries.map(e=>e.code).join('、')+(note?'\n'+note:'')+'\n請在 LINE 確認圖文已發送，再按完成本批。重新分享不會重送後台。';
             const supports=d=>{try{return !!navigator.share&&!!navigator.canShare&&navigator.canShare(d);}catch(e){return false;}};
-            document.getElementById('live-share-combined').disabled=!supports({files,text});
+            updateOrderedShare248();
             document.getElementById('live-share-images').disabled=!supports({files});
             shortcutCopied247=false;
             updateShortcut247('分享表單請選「小魔丸直播發文」，不要直接選 LINE。');
@@ -1542,7 +1558,7 @@
         }catch(e){alert('本批已同步後台，不必重送。待發布批次仍保留。\n'+safeUploadMessage237(e.message));}
         finally{batchBusy=false;exportingPhotos=false;refreshLiveState2462();}
     }
-    function closeLiveShare25113(){if(liveShareSending25113)return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-prepare-btn').focus();}
+    function closeLiveShare25113(){if(liveShareSending25113||document.getElementById('live-ordered-confirm-248').style.display==='flex')return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-prepare-btn').focus();}
     function finishLiveBatch2462(){
         if(liveShareSending25113||!liveRecord2462)return;
         const st=state2462(),record=liveRecord2462;
@@ -1566,10 +1582,72 @@
         try{await navigator.clipboard.writeText(field.value);if(liveRecord2462===record){shortcutCopied247=true;updateShortcut247('✅ 文案已複製，可開啟捷徑分享。');}showToast('✅ 已複製文案，可於 LINE 貼上');}
         catch(e){field.focus();field.select();field.setSelectionRange(0,field.value.length);showToast('請長按選取文字並複製');}
     }
+    // v24.8：以待發布 record 記錄本次工作階段的分享進度；不再將 files + text 同時交給 LINE。
+    function orderedStage248(){return liveRecord2462?.orderedStage248||'images';}
+    function canOrderedShare248(data){try{return !!navigator.share&&(!data.files||(!!navigator.canShare&&navigator.canShare(data)));}catch(e){return false;}}
+    function updateOrderedShare248(message){
+        if(!liveRecord2462||!liveSharePackage25113)return;
+        const stage=orderedStage248(),{files,text}=liveSharePackage25113;
+        const btn=document.getElementById('live-share-combined'),reset=document.getElementById('live-ordered-reset-248'),retry=document.getElementById('live-ordered-retry-text-248');
+        const labels={images:'📲 分享圖片＋文案（先圖片）',text:'② 已送出圖片・分享文案',confirm:'📲 確認本批 LINE 圖文發送',done:'✅ 本批圖文已確認發送'};
+        const hints={images:'① 先分享全部標價圖片至 LINE；返回後再分享文案。',text:'① 圖片已交給系統分享。請先確認圖片已在 LINE 送出，再按上方按鈕分享文案至同一聊天室。',confirm:'② 文案已交給系統分享。請核對 LINE 中的圖片、文案及連結；尚未確認不算完成。',done:'✅ 已由你確認 LINE 圖文送出。照片仍保留，可按下方「已確認 LINE 發布・移除本批照片」完成。'};
+        btn.textContent=labels[stage];
+        const supported=stage==='images'?canOrderedShare248({files})&&canOrderedShare248({text}):stage==='text'?canOrderedShare248({text}):true;
+        btn.disabled=liveShareSending25113||!supported;
+        reset.hidden=stage==='images';reset.disabled=liveShareSending25113;
+        retry.hidden=stage!=='confirm';retry.disabled=liveShareSending25113||!canOrderedShare248({text});
+        document.getElementById('live-ordered-status-248').textContent=message||(!supported?'此瀏覽器不支援所需分享方式，請使用 Safari 或原本備援功能。':hints[stage]);
+    }
+    function resetOrderedShare248(){
+        if(!liveRecord2462||liveShareSending25113)return;
+        if(!confirm('重新從圖片開始分享？若 LINE 已收到先前圖片，再次分享可能重複發送。這不會重新同步後台。'))return;
+        liveRecord2462.orderedStage248='images';updateOrderedShare248();
+    }
+    function openOrderedConfirm248(){
+        if(!liveRecord2462||!liveSharePackage25113||!['confirm','done'].includes(orderedStage248()))return;
+        const done=orderedStage248()==='done';
+        document.getElementById('live-ordered-confirm-icon-248').textContent=done?'✅':'📲';
+        document.getElementById('live-ordered-confirm-title-248').textContent=done?'LINE 圖文發送已確認！':'圖文分享已交給系統';
+        document.getElementById('live-ordered-confirm-detail-248').textContent=done?'已由你確認 '+liveSharePackage25113.files.length+' 張圖片及文案均已送出。\n本批照片仍保留，不會重複同步後台。':'本批 '+liveSharePackage25113.files.length+' 張圖片及文案已依序交給系統分享。\n請確認同一個 LINE 聊天室內，圖片在前、文案及連結在後。\n網頁無法自行確認 LINE 是否實際送達。';
+        document.getElementById('live-ordered-confirm-yes-248').hidden=done;
+        document.getElementById('live-ordered-confirm-close-248').textContent=done?'確定':'尚未確認・返回';
+        document.getElementById('live-ordered-confirm-248').style.display='flex';
+        document.getElementById('live-share-modal').inert=true;
+    }
+    function confirmOrderedShare248(){
+        if(!liveRecord2462||liveShareSending25113||orderedStage248()!=='confirm')return;
+        liveRecord2462.orderedStage248='done';updateOrderedShare248();openOrderedConfirm248();
+    }
+    function closeOrderedConfirm248(){
+        document.getElementById('live-ordered-confirm-248').style.display='none';
+        document.getElementById('live-share-modal').inert=false;
+        document.getElementById('live-share-combined').focus();
+    }
+    async function shareOrdered248(retryText=false){
+        if(!liveSharePackage25113||!liveRecord2462||liveShareSending25113)return;
+        const stage=orderedStage248(),record=liveRecord2462,{files,text}=liveSharePackage25113;
+        if(retryText&&stage!=='confirm')return;
+        if(!retryText&&(stage==='confirm'||stage==='done')){openOrderedConfirm248();return;}
+        const isImages=stage==='images',data=isImages?{files}:{text};
+        if(!canOrderedShare248(data)){updateOrderedShare248('目前瀏覽器不支援此分享方式，請使用備援功能。');return;}
+        liveShareSending25113=true;updateOrderedShare248(isImages?'正在分享圖片，請選擇 LINE 聊天室…':'正在分享文案，請選擇相同 LINE 聊天室…');
+        let completed=false,errorMessage='';
+        try{
+            // 兩次呼叫皆來自使用者實際點擊，符合 iOS Web Share 的短暫使用者授權要求。
+            await navigator.share(data);
+            record.orderedStage248=isImages?'text':'confirm';completed=true;
+        }catch(e){
+            errorMessage=(e.name==='AbortError'?'分享已取消或未回傳完成。':'分享未完成。')+(isImages?'請核對 LINE 是否已有圖片，再決定是否重試；本批資料仍保留。':'請先核對 LINE 是否已有文案，再決定是否重試；不需要重新分享圖片或同步後台。');
+        }finally{
+            liveShareSending25113=false;updateOrderedShare248(errorMessage);
+        }
+        if(completed&&!isImages)openOrderedConfirm248();
+    }
     async function sendLiveShare25113(mode){
         if(!liveSharePackage25113||liveShareSending25113)return;
+        if(mode==='combined'||mode==='orderedRetryText')return shareOrdered248(mode==='orderedRetryText');
         const {files,text}=liveSharePackage25113;
-        const data=mode==='combined'?{files,text}:mode==='images'?{files}:{text};
+        const data=mode==='images'?{files}:{text};
         liveShareSending25113=true;
         try{
             // 直接由使用者按鈕觸發，避免上傳 await 後 iOS 的暫時使用者授權已過期。

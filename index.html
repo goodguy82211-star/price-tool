@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.11">
+<html lang="zh-TW" data-tool-version="24.12">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.11 首頁精簡修正版｜無框奶油Q版標籤)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.12 社群分享無標籤照片｜無框奶油Q版標籤預覽)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -194,7 +194,7 @@
     </div>
     <div style="background:#edf7f1;border:1px solid #b7dbca;border-radius:12px;padding:12px;margin-top:10px;">
       <strong style="color:#18734a;">LINE 社群縮圖模式（備案）</strong>
-      <p style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0;">複製本批文案並分享標價圖片到「小魔丸直播發文」捷徑。捷徑會儲存照片到小魔丸直播相簿、打開 LINE。請在社群內一次多選本批照片並傳送，再貼上文案。</p>
+      <p style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0;">複製本批文案並分享無標籤商品照片到「小魔丸直播發文」捷徑。捷徑會儲存照片到小魔丸直播相簿、打開 LINE。請在社群內一次多選本批照片並傳送，再貼上文案。</p>
       <button id="live-share-shortcut-247" type="button" class="btn btn-success" style="width:100%;background:#16865b;white-space:normal;padding:15px;" onclick="startShortcut247()">🚀 複製文案＋開啟捷徑分享</button>
       <p id="live-shortcut-status-247" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0 0;">分享表單請選「小魔丸直播發文」，不要直接選 LINE。</p>
     </div>
@@ -257,7 +257,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.11)
+        ⚡ 連線標價與推播工具 (v24.12)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -1494,25 +1494,35 @@
                 if(!oaId)throw Error('請先設定 LINE 官方帳號 ID');if(!oaId.startsWith('@'))oaId='@'+oaId;
                 if(mode!=='legacy')buildLineCopy(oaId,greeting,entries,'quick');
                 const shortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t):Promise.resolve(null);
-                const photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im))),files=[],originalIndex=currentImgIndex;
-                try{
-                    for(let i=0;i<imageFiles.length;i++){
-                        if(!photos.has(imageFiles[i]))continue;
-                        const im=imageFiles[i].imgElement;currentImgIndex=i;canvas.width=im.width;canvas.height=im.height;redrawCanvas();
-                        const out=document.createElement('canvas');
-                        try{const scale=Math.min(1,1600/Math.max(canvas.width,canvas.height));out.width=Math.max(1,Math.round(canvas.width*scale));out.height=Math.max(1,Math.round(canvas.height*scale));const c=out.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);c.drawImage(canvas,0,0,out.width,out.height);const blob=await encodeJpeg237(out,0.88);if(!blob||!blob.size)throw Error('照片編碼失敗');files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+entries[0].code+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}
-                        finally{out.width=out.height=1;}
-                    }
-                }finally{if(originalIndex>=0)switchImage(originalIndex);}
+                // v24.12：社群發文只輸出未疊加價格標籤的匯入照片。
+                // 不讀取預覽 canvas、不切換目前照片；主分享、捷徑備援及重試共用此批檔案。
+                // 保留匯入時的尺寸/壓縮、原本後台同步及文案產生流程。
+                const photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im))),files=[];
+                for(const photo of imageFiles){
+                    if(!photos.has(photo))continue;
+                    const im=photo.imgElement,w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+                    if(!w||!h)throw Error('商品照片尺寸無效，請確認照片已載入');
+                    const out=document.createElement('canvas');
+                    try{
+                        const scale=Math.min(1,1600/Math.max(w,h));
+                        out.width=Math.max(1,Math.round(w*scale));out.height=Math.max(1,Math.round(h*scale));
+                        const c=out.getContext('2d');if(!c)throw Error('無法建立分享圖片畫布');
+                        c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);
+                        c.drawImage(im,0,0,out.width,out.height);
+                        const blob=await encodeJpeg237(out,0.88);
+                        if(!blob||!blob.size)throw Error('照片編碼失敗');
+                        files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+entries[0].code+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));
+                    }finally{out.width=out.height=1;}
+                }
                 const short=await shortPromise;entriesForRecord2462(record);
-                if(!files.length)throw Error('沒有可分享的標價照片');
+                if(!files.length)throw Error('沒有可分享的商品照片');
                 const text=short?buildShortLineCopy242(greeting,entries,short.links):buildLineCopy(oaId,greeting,entries,mode);
                 record.package={files,text,note:short?.note||''};
             }
             liveRecord2462=record;liveSharePackage25113=record.package;
             const {files,text,note}=record.package;
             document.getElementById('live-share-text').value=text;
-            document.getElementById('live-share-status').textContent='✅ 本批已同步 '+entries.length+' 筆商品｜'+files.length+' 張標價照片。\n代碼：'+entries.map(e=>e.code).join('、')+(note?'\n'+note:'')+'\n請在 LINE 確認圖文已發送，再按完成本批。重新分享不會重送後台。';
+            document.getElementById('live-share-status').textContent='✅ 本批已同步 '+entries.length+' 筆商品｜'+files.length+' 張無標籤商品照片。\n價格標籤保留於工具預覽；價格及代碼由文案提供。\n代碼：'+entries.map(e=>e.code).join('、')+(note?'\n'+note:'')+'\n請在 LINE 確認圖文已發送，再按完成本批。重新分享不會重送後台。';
             const supports=d=>{try{return !!navigator.share&&!!navigator.canShare&&navigator.canShare(d);}catch(e){return false;}};
             updateOrderedShare248();
             shortcutCopied247=false;shortcutManualCopy249=false;
@@ -1549,7 +1559,7 @@
         const stage=orderedStage248(),{files,text}=liveSharePackage25113;
         const btn=document.getElementById('live-share-combined'),reset=document.getElementById('live-ordered-reset-248'),retry=document.getElementById('live-ordered-retry-text-248');
         const labels={images:'📲 分享圖片＋文案（先圖片）',text:'② 已送出圖片・分享文案',confirm:'📲 確認本批 LINE 圖文發送',done:'✅ 本批圖文已確認發送'};
-        const hints={images:'① 先分享全部標價圖片至 LINE；返回後再分享文案。',text:'① 圖片已交給系統分享。請先確認圖片已在 LINE 送出，再按上方按鈕分享文案至同一聊天室。',confirm:'② 圖片與文案已交給系統分享。請核對 LINE；確認後可直接按下方完成本批。',done:'✅ 已由你確認 LINE 圖文送出。照片仍保留，可按下方「已確認 LINE 發布・移除本批照片」完成。'};
+        const hints={images:'① 先分享全部無標籤商品照片至 LINE；返回後再分享文案。',text:'① 圖片已交給系統分享。請先確認圖片已在 LINE 送出，再按上方按鈕分享文案至同一聊天室。',confirm:'② 圖片與文案已交給系統分享。請核對 LINE；確認後可直接按下方完成本批。',done:'✅ 已由你確認 LINE 圖文送出。照片仍保留，可按下方「已確認 LINE 發布・移除本批照片」完成。'};
         btn.textContent=labels[stage];
         const supported=stage==='images'?canOrderedShare248({files})&&canOrderedShare248({text}):stage==='text'?canOrderedShare248({text}):true;
         btn.disabled=liveShareSending25113||!supported;

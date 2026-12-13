@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.12">
+<html lang="zh-TW" data-tool-version="24.13">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.12 社群分享無標籤照片｜無框奶油Q版標籤預覽)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.13 極速並行預傳＋流暢接力｜無框奶油Q版標籤預覽)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -51,7 +51,9 @@
         
         .tip { font-size: 13px; color: #718096; margin-top: 8px; line-height: 1.6; background: #f0f4f8; padding: 12px 15px; border-left: 4px solid #3182ce; border-radius: 8px; margin-bottom: 15px;}
         
-        #toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #132c4d; color: white; padding: 14px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-weight: bold; font-size: 14px; display: none; z-index: 9999; white-space: nowrap; border-left: 5px solid #319795; }
+        #toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #132c4d; color: white; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); font-weight: bold; font-size: 14px; display: none; z-index: 9999; max-width: calc(100vw - 32px); white-space: normal; text-align: center; line-height: 1.45; border-left: 5px solid #319795; }
+        .quick-status-bar-2413 { font-size: 12px; color: #285e61; background: #edf7f1; border: 1px solid #c6e6d5; border-radius: 10px; padding: 8px 12px; margin: -6px 0 14px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+        .quick-status-bar-2413 button { border: 1px solid #2f855a; background: white; color: #22543d; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; }
 
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(19, 44, 77, 0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
         .modal-content { background: white; padding: 25px 20px 20px 20px; border-radius: 20px; max-width: 90%; max-height: 90%; overflow-y: auto; position: relative; }
@@ -110,7 +112,7 @@
         
         <div style="margin-bottom: 12px;">
             <label style="font-size: 13px; font-weight: bold; color: #4a5568;">💰 價格 (日幣) *必填</label>
-            <input type="number" id="modal-jpy" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 18px; font-weight: bold; box-sizing: border-box;" placeholder="例如: 1500">
+            <input type="number" inputmode="numeric" id="modal-jpy" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 18px; font-weight: bold; box-sizing: border-box;" placeholder="例如: 1500">
         </div>
 
         <div style="margin-bottom: 12px;">
@@ -147,7 +149,7 @@
       <label><input type="radio" name="batch-mode" value="separate" onchange="refreshBatchPreview()"> 不同商品・相同價格（各自代碼）</label>
     </div>
     <div class="batch-fields">
-      <label>日幣價格 *<input id="batch-jpy" type="number" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
+      <label>日幣價格 *<input id="batch-jpy" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="12" placeholder="留白自動產生日期代碼" oninput="refreshBatchPreview()"></label>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
@@ -198,7 +200,8 @@
       <button id="live-share-shortcut-247" type="button" class="btn btn-success" style="width:100%;background:#16865b;white-space:normal;padding:15px;" onclick="startShortcut247()">🚀 複製文案＋開啟捷徑分享</button>
       <p id="live-shortcut-status-247" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e46;margin:8px 0 0;">分享表單請選「小魔丸直播發文」，不要直接選 LINE。</p>
     </div>
-    <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:12px 0 8px;background:#16865b;" onclick="finishLiveBatch2462()">✅ 已確認 LINE 發布・移除本批照片</button>
+    <button id="live-finish-next-2413" type="button" class="btn btn-primary" style="width:100%;margin:12px 0 8px;padding:14px;font-size:15px;background:#2b6cb0;" onclick="finishLiveBatch2462(true)">📸 已發布・清空並直接選下一批</button>
+    <button id="live-finish-2462" type="button" class="btn btn-success" style="width:100%;margin:0 0 8px;background:#16865b;" onclick="finishLiveBatch2462(false)">✅ 已確認 LINE 發布・移除本批照片</button>
     <button id="live-share-close" class="btn btn-secondary" type="button" style="width:100%;" onclick="closeLiveShare25113()">返回標價工具（保留照片）</button>
   </div>
 </div>
@@ -209,6 +212,7 @@
     <div id="live-ordered-confirm-icon-248" style="font-size:38px;" aria-hidden="true">📲</div>
     <h3 id="live-ordered-confirm-title-248" style="margin:8px 0;color:#18734a;">圖文分享已交給系統</h3>
     <p id="live-ordered-confirm-detail-248" style="white-space:pre-line;line-height:1.65;font-size:14px;margin:12px 0;"></p>
+    <button id="live-ordered-confirm-next-2413" type="button" class="btn btn-primary" style="width:100%;background:#2b6cb0;margin-bottom:8px;padding:14px;font-size:15px;" onclick="confirmOrderedAndNext2413()">📸 已送出・清空並直接選下一批</button>
     <button id="live-ordered-confirm-yes-248" type="button" class="btn btn-success" style="width:100%;background:#16865b;margin-bottom:8px;" onclick="confirmOrderedShare248()">✅ 已確認 LINE 圖文送出</button>
     <button id="live-ordered-confirm-close-248" type="button" class="btn btn-secondary" style="width:100%;" onclick="closeOrderedConfirm248()">尚未確認・返回</button>
   </div>
@@ -257,7 +261,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.12)
+        ⚡ 連線標價與推播工具 (v24.13)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -267,14 +271,18 @@
     <p id="workspace-hint-v244" style="background:#eef3f8;border-radius:10px;padding:10px;font-size:13px;font-weight:bold;">目前：連線｜同步後台標記 [連線]（兩區各自保留照片）</p>
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
-        <button class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿（最多 10 張）</button>
+        <button id="upload-photos-btn" class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿（最多 10 張）</button>
         <button class="btn btn-success" onclick="openBatchPrice()">⚡ 多張照片・一次標價</button>
         <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
         <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
         <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
     </div>
     
-    <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin:0 0 15px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
+    <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin:0 0 12px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
+    <div id="live-quick-status-2413" class="quick-status-bar-2413" role="status" aria-live="polite">
+        <span id="live-quick-status-text-2413">尚未匯入照片｜標價後將自動背景預傳加速</span>
+        <button id="live-reopen-quick-2413" type="button" hidden onclick="reopenLiveBatch2462()">📂 開啟待發布（0）</button>
+    </div>
 
     <div id="photo-count" style="font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:6px;" aria-live="polite">目前照片：0 / 10 張</div>
     <div class="thumbnail-strip" id="thumbnail-strip">
@@ -283,7 +291,7 @@
 
     <div class="slider-container">
         <label for="size-slider">🔍 標籤大小：</label>
-        <input type="range" id="size-slider" min="10" max="100" value="25" oninput="redrawCanvas()">
+        <input type="range" id="size-slider" min="10" max="100" value="25" oninput="redrawCanvas()" onchange="scheduleAutoPreupload2413()">
     </div>
     
     <div class="canvas-container" id="canvas-box">
@@ -295,7 +303,7 @@
         <summary style="cursor:pointer;font-weight:bold;padding:8px 2px;min-height:24px;">🧪 測試使用</summary>
         <div class="copy-section">
             <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
-            <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！\n趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
+            <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！&#10;趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
             <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
             <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
               <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
@@ -329,6 +337,10 @@
             <button id="relay-check-v238" type="button" class="btn btn-secondary" style="width:100%;" onclick="checkRelay238(this)">儲存驗證碼並測試 GAS 連線</button>
             <div id="relay-status-v238" role="status" style="overflow-wrap:anywhere;">尚未測試 GAS 代傳</div>
         </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:bold;color:#285e61;margin:0 0 10px;cursor:pointer;">
+            <input id="auto-preupload-2413" type="checkbox" checked style="width:18px;height:18px;accent-color:#16865b;" onchange="toggleAutoPreupload2413(this.checked)">
+            <span>⚡ 標價後自動背景靜默預傳圖床（推薦，大幅縮短同步等待）</span>
+        </label>
         <button id="preupload-btn" type="button" class="btn btn-dark" style="width:100%;" onclick="prepareBackendPhotos(this)">⚡ 預先上傳圖片（不建檔）</button>
         <div id="sync-report" role="status" aria-live="polite" style="font-size:13px;line-height:1.65;white-space:pre-line;margin-top:10px;color:#285e61;overflow-wrap:anywhere;">尚未同步</div>
     </div>
@@ -372,12 +384,77 @@
         st.pending=st.pending.map(b=>{const remaining=b.items.filter(x=>!codes.has(x.code));return remaining.length===b.items.length?b:{items:remaining,package:null};}).filter(b=>b.items.length);
         const record={items:entries.map(e=>({code:e.code,signature:entrySignature2462(e)})),package:null};st.pending.push(record);return record;
     }
+    const autoPreuploadStorage2413='mmAutoPreupload2413';
+    const preuploadInFlight2413=new Map();
+    let autoPreuploadTimer2413=null, autoPreuploadActiveCount2413=0, lastSyncSummary2413='';
+    function isAutoPreuploadEnabled2413(){
+        const el=document.getElementById('auto-preupload-2413');
+        return el?el.checked:true;
+    }
+    function toggleAutoPreupload2413(checked){
+        try{localStorage.setItem(autoPreuploadStorage2413,checked?'1':'0');}catch(e){}
+        if(checked)scheduleAutoPreupload2413(300);
+        refreshLiveState2462();
+    }
+    function countPreuploadedTasks2413(entries){
+        if(!entries.length)return {ready:0,total:0};
+        const quality=document.getElementById('upload-quality')?.value||'fast';
+        const tasks=uploadTasks233(entries,quality);
+        return {ready:tasks.filter(t=>!!t.cached).length,total:tasks.length};
+    }
+    function setQuickStatus2413(msg){
+        const el=document.getElementById('live-quick-status-text-2413');
+        if(el)el.textContent=msg;
+    }
     function refreshLiveState2462(){
         const st=state2462(),el=document.getElementById('live-batch-status-2462'),btn=document.getElementById('live-reopen-2462');
-        if(!el||!btn)return;
-        let pendingNew=0,updated=0;try{const entries=currentEntries2462();pendingNew=unsynced2462(entries).length;updated=changed2462(entries).length;}catch(e){}
-        el.textContent='本分頁：新商品 '+pendingNew+' 筆｜待確認發布 '+st.pending.length+' 批'+(updated?'｜已同步商品有修改 '+updated+' 筆（藍色按鈕更新）':'')+(st.uncertain.size?'｜有未確認寫入，請先查後台':'');
-        btn.disabled=!st.pending.length;btn.textContent='📂 開啟待發布批次（'+st.pending.length+'）';
+        const quickBtn=document.getElementById('live-reopen-quick-2413');
+        const untagged=imageFiles.filter(im=>!im.badges.length).length;
+        let entries=[],pendingNew=0,updated=0,newEntries=[];
+        try{entries=currentEntries2462();newEntries=unsynced2462(entries);pendingNew=newEntries.length;updated=changed2462(entries).length;}catch(e){}
+        const pre=countPreuploadedTasks2413(newEntries);
+        if(el){
+            el.textContent='本分頁：新商品 '+pendingNew+' 筆'+(untagged?'｜尚未標價 '+untagged+' 張':'')+'｜待確認發布 '+st.pending.length+' 批'+(updated?'｜已同步商品有修改 '+updated+' 筆（藍色按鈕更新）':'')+(st.uncertain.size?'｜有未確認寫入，請先查後台':'');
+        }
+        if(btn){btn.disabled=!st.pending.length;btn.textContent='📂 開啟待發布批次（'+st.pending.length+'）';}
+        if(quickBtn){
+            quickBtn.hidden=!st.pending.length;
+            quickBtn.textContent='📂 開啟待發布（'+st.pending.length+'）';
+        }
+        if(!batchBusy){
+            const topBtns=['live-share-top-btn','live-share-prepare-btn'].map(id=>document.getElementById(id)).filter(Boolean);
+            let label='🚀 同步後台＋準備社群發文',bg='#16865b';
+            if(!imageFiles.length){
+                label='📁 請先上傳商品照片';bg='#2b6cb0';
+            }else if(pendingNew>0){
+                label='🚀 同步後台＋準備社群發文（'+pendingNew+' 筆新商品'+(pre.total&&pre.ready===pre.total?'・圖片已就緒':'')+'）';bg='#16865b';
+            }else if(st.pending.length>0){
+                label='📂 開啟待發布社群視窗（'+st.pending.length+' 批）';bg='#2f855a';
+            }else if(entries.length===0){
+                label='🏷️ 尚有 '+untagged+' 張未標價・點我一次標價';bg='#2b6cb0';
+            }else if(updated>0){
+                label='☁️ 有 '+updated+' 筆修改・請展開測試區按藍色更新';bg='#4a5568';
+            }
+            topBtns.forEach(b=>{b.textContent=label;b.style.background=bg;});
+            const parts=[];
+            if(!imageFiles.length){
+                parts.push(lastSyncSummary2413||'尚未匯入照片｜標價後將自動背景預傳加速');
+            }else{
+                if(pendingNew>0){
+                    parts.push('新商品 '+pendingNew+' 筆');
+                    if(pre.total>0){
+                        if(autoPreuploadActiveCount2413>0)parts.push('⏳ 背景預傳中（已就緒 '+pre.ready+'/'+pre.total+' 張）');
+                        else if(pre.ready===pre.total)parts.push('⚡ 圖床已背景預傳完成（同步秒發）');
+                        else if(pre.ready>0)parts.push('已預傳 '+pre.ready+'/'+pre.total+' 張');
+                    }
+                }
+                if(untagged>0)parts.push('未標價 '+untagged+' 張');
+                if(st.pending.length>0)parts.push('待發布 '+st.pending.length+' 批');
+                if(updated>0)parts.push('已修改 '+updated+' 筆');
+                if(!parts.length)parts.push(lastSyncSummary2413||'本批已全部同步完成');
+            }
+            setQuickStatus2413(parts.join('｜'));
+        }
     }
     let activeWorkspace244 = "live";
     const workspace244 = {live:null,qinfei:null};
@@ -390,9 +467,9 @@
     
     let currentMode = 'click'; 
     let isDragging = false, dragTargetIndex = -1, dragOffsetX = 0, dragOffsetY = 0;
-    let isClick = true, startX = 0, startY = 0;
+    let isClick = true, startX = 0, startY = 0, startClientX = 0, startClientY = 0;
     let isDrawingBox = false, boxCurrentX = 0, boxCurrentY = 0;
-    let lastTapTime = 0; 
+    let lastTapTime = 0, lastTouchTime2413 = 0;
 
     let exchangeRates = [
         { limit: 1000, rate: 0.30 }, { limit: 2000, rate: 0.27 },
@@ -415,6 +492,12 @@
         if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
         let savedPromoText = localStorage.getItem("promoText:live") ?? localStorage.getItem("promoText");
         if(savedPromoText) document.getElementById('promo-text').value = savedPromoText;
+        try {
+            const apEl=document.getElementById('auto-preupload-2413');
+            const savedAp=localStorage.getItem(autoPreuploadStorage2413);
+            if(apEl&&savedAp!==null)apEl.checked=savedAp==='1';
+        } catch(e) {}
+        refreshLiveState2462();
     });
 
     function toggleColor(color, el) {
@@ -469,7 +552,7 @@
         if (pendingBadgeCallback) {
             pendingBadgeCallback(code, jpy, colors, pendingBadge.x, pendingBadge.y, pendingBadge.cw, pendingBadge.ch);
             const badge=pendingBadge.existingData||imageFiles[currentImgIndex]?.badges.find(b=>b.code===code);
-            if(badge){badge.title=document.getElementById('modal-title').value.trim();rememberDailyCode234(code);refreshLiveState2462();}
+            if(badge){badge.title=document.getElementById('modal-title').value.trim();rememberDailyCode234(code);refreshLiveState2462();scheduleAutoPreupload2413();}
             pendingBadge=null;pendingBadgeCallback=null;
         }
     }
@@ -596,6 +679,7 @@
             row.append(check,img,body);list.append(row);
         });
         document.getElementById('batch-price-modal').style.display='flex';refreshBatchPreview();
+        setTimeout(()=>{const el=document.getElementById('batch-jpy');if(el&&!el.value)el.focus();},100);
     }
     function closeBatchPrice(){document.getElementById('batch-price-modal').style.display='none';batchEditingGroup=null;}
     function selectedBatchRows(){return [...document.querySelectorAll('#batch-photo-list .batch-photo-row')].filter(r=>r.querySelector('input[type=checkbox]').checked);}
@@ -644,7 +728,7 @@
                 if(previous)Object.assign(previous,badge);else im.badges.push(badge);
             });
             prepared.forEach(x=>rememberDailyCode234(x.code));
-            closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);
+            closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);scheduleAutoPreupload2413();
         }catch(e){alert(e.message);}
     }
     // 每個代碼只輸出一次；只容許明確共用群組使用相同代碼。
@@ -697,12 +781,14 @@
             c.drawImage(pic,x+(cell-w)/2,y+(cell-h)/2,w,h);c.fillStyle='#6b5960';c.font='bold 30px sans-serif';c.fillText(b.variant||('照片 '+(i+1)),x+cell/2,y+cell+caption/2,cell-20);
         });return out;
     }
+    let toastTimer2413 = null;
     function showToast(msg) {
         let toast = document.getElementById('toast');
         if (!toast) return;
         toast.innerText = msg;
         toast.style.display = 'block';
-        setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        if (toastTimer2413) clearTimeout(toastTimer2413);
+        toastTimer2413 = setTimeout(() => { toast.style.display = 'none'; toastTimer2413 = null; }, 3200);
     }
 
     function savePromoText() { localStorage.setItem("promoText:"+activeWorkspace244, document.getElementById('promo-text').value); }
@@ -786,6 +872,7 @@
             document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===activeWorkspace244);
             return showToast('請先完成目前操作，再切換分頁');
         }
+        if(autoPreuploadTimer2413){clearTimeout(autoPreuploadTimer2413);autoPreuploadTimer2413=null;}
         saveWorkspace244();sessionEpoch++;activeWorkspace244=next;
         const saved=workspace244[next];
         imageFiles=saved?.imageFiles||[];currentImgIndex=saved?.currentImgIndex??-1;uploadedPhotoCache=saved?.uploadedPhotoCache||new Map();batchSerial=saved?.batchSerial||0;
@@ -813,12 +900,50 @@
         return Math.ceil((val * rate) / 10) * 10;
     }
 
+    function revokePhotoUrl2413(photo) {
+        if (photo && typeof photo.fileDataUrl === 'string' && photo.fileDataUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(photo.fileDataUrl); } catch (e) {}
+        }
+    }
+    // v24.13：優先使用 ObjectURL 解碼降低手機記憶體峰值，並保留無標籤 cleanBlob 供社群秒出分享。
     function loadLocalPhoto(file) {
         return new Promise((resolve,reject)=>{
+            let srcUrl='', usedObj=false;
+            function cleanupSrc(){if(usedObj&&srcUrl){try{URL.revokeObjectURL(srcUrl);}catch(e){}srcUrl='';}}
+            function decodeFrom(url,isObj){
+                srcUrl=url;usedObj=isObj;
+                const img=new Image();
+                img.onerror=()=>{
+                    cleanupSrc();
+                    if(isObj){
+                        const reader=new FileReader();reader.onerror=()=>reject(new Error('讀取失敗'));
+                        reader.onload=()=>decodeFrom(reader.result,false);reader.readAsDataURL(file);
+                    }else reject(new Error('圖片格式不支援'));
+                };
+                img.onload=async ()=>{
+                    const tmp=document.createElement('canvas');
+                    try{
+                        const ratio=Math.min(1,1200/img.width,1200/img.height);
+                        tmp.width=Math.max(1,Math.round(img.width*ratio));tmp.height=Math.max(1,Math.round(img.height*ratio));
+                        const c=tmp.getContext('2d');if(!c)throw Error('畫布建立失敗');
+                        c.fillStyle='#fff';c.fillRect(0,0,tmp.width,tmp.height);c.drawImage(img,0,0,tmp.width,tmp.height);
+                        cleanupSrc();
+                        const cleanBlob=await encodeJpeg237(tmp,0.86);
+                        const blobUrl=URL.createObjectURL(cleanBlob);
+                        const final=new Image();
+                        final.onerror=()=>{try{URL.revokeObjectURL(blobUrl);}catch(e){}reject(Error('圖片轉換失敗'));};
+                        final.onload=()=>resolve({fileDataUrl:blobUrl,cleanBlob,imgElement:final,badges:[]});
+                        final.src=blobUrl;
+                    }catch(e){cleanupSrc();reject(e);}
+                    finally{tmp.width=tmp.height=1;}
+                };
+                img.src=url;
+            }
+            if(typeof URL!=='undefined'&&typeof URL.createObjectURL==='function'){
+                try{decodeFrom(URL.createObjectURL(file),true);return;}catch(e){}
+            }
             const reader=new FileReader();reader.onerror=()=>reject(new Error('讀取失敗'));
-            reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('圖片格式不支援'));img.onload=()=>{
-                try{const ratio=Math.min(1,1200/img.width,1200/img.height),tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(img.width*ratio));tmp.height=Math.max(1,Math.round(img.height*ratio));tmp.getContext('2d').drawImage(img,0,0,tmp.width,tmp.height);const url=tmp.toDataURL('image/jpeg',0.85),final=new Image();final.onerror=()=>reject(Error('圖片轉換失敗'));final.onload=()=>resolve({fileDataUrl:url,imgElement:final,badges:[]});final.src=url;}catch(e){reject(e);}
-            };img.src=reader.result;};reader.readAsDataURL(file);
+            reader.onload=()=>decodeFrom(reader.result,false);reader.readAsDataURL(file);
         });
     }
     document.getElementById('image-loader').addEventListener('change',async function(e){
@@ -894,7 +1019,9 @@
         performClearAllPhotos249();
     }
     function performClearAllPhotos249(){
-        state2462().pending=[];sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
+        if(autoPreuploadTimer2413){clearTimeout(autoPreuploadTimer2413);autoPreuploadTimer2413=null;}
+        imageFiles.forEach(revokePhotoUrl2413);
+        state2462().pending=[];sessionEpoch++;uploadedPhotoCache.clear();imageFiles=[];lastSyncSummary2413='';currentImgIndex=-1;batchEditingGroup=null;batchSerial=0;
         pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;dragOffsetX=dragOffsetY=0;isDrawingBox=false;isClick=true;startX=startY=boxCurrentX=boxCurrentY=lastTapTime=0;
         ['batch-jpy','batch-code','batch-title','modal-jpy','modal-code','modal-title','modal-colors','modal-autocode-text','final-copy-text','promo-text','image-loader'].forEach(id=>{const el=document.getElementById(id);if(el){if('value' in el)el.value='';else el.textContent='';}});
         try{localStorage.removeItem('promoText:'+activeWorkspace244);if(activeWorkspace244==='live')localStorage.removeItem('promoText');}catch(e){}
@@ -1005,22 +1132,22 @@
         let clientX = e.clientX, clientY = e.clientY;
         if (e.touches && e.touches.length > 0) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; } 
         else if (e.changedTouches && e.changedTouches.length > 0) { clientX = e.changedTouches[0].clientX; clientY = e.changedTouches[0].clientY; }
-        return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
+        return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height), clientX, clientY };
     }
 
-    // v24.4：無框奶油 Q 版；繪製、拖曳及雙擊共用尺寸，保留既有尺寸計算相容性。
-    function softBadgeLayout243(code,twd,variant,cw=0,ch=0) {
+    // v24.13：支援離屏畫布 context 與寬度，背景預傳與主畫面互不干擾。
+    function softBadgeLayout243(code,twd,variant,cw=0,ch=0,targetCtx=ctx,canvasWidth=canvas.width) {
         const spec=badgeVariantText(variant);
         const parts=[String(code||'UNKNOWN'),...(spec?[spec]:[]),'NT$'+twd];
         const fontStack='"Arial Rounded MT Bold", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", Arial, sans-serif';
         const sf=Number(document.getElementById('size-slider').value)||25;
-        let fs=Math.max(14,Math.round(canvas.width/1000*sf*1.5));
-        function measure(){ctx.font=`bold ${fs}px ${fontStack}`;return parts.map(p=>ctx.measureText(p).width);}
-        ctx.save();let widths=measure();
+        let fs=Math.max(14,Math.round(canvasWidth/1000*sf*1.5));
+        function measure(){targetCtx.font=`bold ${fs}px ${fontStack}`;return parts.map(p=>targetCtx.measureText(p).width);}
+        targetCtx.save();let widths=measure();
         const total=()=>widths.reduce((a,b)=>a+b,0)+(parts.length-1)*fs*.88;
-        const limit=Math.max(1,canvas.width*.96);
+        const limit=Math.max(1,canvasWidth*.96);
         if(total()+fs*3.8>limit){fs=Math.max(1,Math.floor(fs*limit/(total()+fs*3.8)));widths=measure();}
-        ctx.restore();
+        targetCtx.restore();
         const h=Math.max(fs*2.08,Number(ch||0)+ (ch?fs*.32:0));
         const r=Math.min(h/2,fs*1.04);
         const w=Math.max(total()+fs*3.8,Number(cw||0)+(cw?2*r+fs*.12:0));
@@ -1050,12 +1177,15 @@
         return false;
     }
 
+    // v24.13：改用螢幕 12px 防手抖判定與觸控防重入，手機單擊標價更靈敏。
     function handlePointerDown(e) {
         if (currentImgIndex === -1 || batchBusy) return;
+        if (e.type === 'touchstart') lastTouchTime2413 = Date.now();
+        else if (e.type === 'mousedown' && Date.now() - lastTouchTime2413 < 600) return;
         let currentTime = new Date().getTime(); let tapLength = currentTime - lastTapTime;
         const pos = getPointerPos(e);
         if (tapLength < 300 && tapLength > 0) { if (triggerDoubleTap(pos)) { e.preventDefault(); return; } }
-        lastTapTime = currentTime; startX = pos.x; startY = pos.y; isClick = true;
+        lastTapTime = currentTime; startX = pos.x; startY = pos.y; startClientX = pos.clientX; startClientY = pos.clientY; isClick = true;
 
         let badges = imageFiles[currentImgIndex].badges;
         for (let i = badges.length - 1; i >= 0; i--) {
@@ -1070,6 +1200,7 @@
 
     function handlePointerMove(e) {
         if (currentImgIndex === -1) return;
+        if (e.type === 'mousemove' && Date.now() - lastTouchTime2413 < 600) return;
         if (isDragging || isDrawingBox) { e.preventDefault(); }
         const pos = getPointerPos(e);
         if (isDragging && dragTargetIndex !== -1) {
@@ -1081,14 +1212,16 @@
             ctx.strokeRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY);
             ctx.fillStyle = "rgba(229, 62, 62, 0.2)"; ctx.fillRect(startX, startY, boxCurrentX - startX, boxCurrentY - startY); ctx.restore();
         } else {
-            if (Math.abs(pos.x - startX) > 5 || Math.abs(pos.y - startY) > 5) isClick = false; 
+            if (Math.hypot(pos.clientX - startClientX, pos.clientY - startClientY) > 12) isClick = false; 
         }
     }
 
     // 觸控點擊與畫框結束 (喚出面板)
     function handlePointerUp(e) {
+        if (e.type === 'touchend') lastTouchTime2413 = Date.now();
+        else if (e.type === 'mouseup' && Date.now() - lastTouchTime2413 < 600) return;
         if (currentImgIndex === -1 || batchBusy || document.getElementById('batch-price-modal').style.display==='flex' || document.getElementById('badge-input-modal').style.display==='flex') {isDragging=false;dragTargetIndex=-1;isDrawingBox=false;return;}
-        if (isDragging) { isDragging = false; dragTargetIndex = -1; } 
+        if (isDragging) { isDragging = false; dragTargetIndex = -1; if (!isClick) scheduleAutoPreupload2413(); } 
         else if (isDrawingBox) {
             isDrawingBox = false;
             let w = Math.abs(boxCurrentX - startX); let h = Math.abs(boxCurrentY - startY);
@@ -1121,55 +1254,73 @@
         if (currentImgIndex === -1) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height); 
         ctx.drawImage(imageFiles[currentImgIndex].imgElement, 0, 0, canvas.width, canvas.height); 
-        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant ?? b.colors); });
+        imageFiles[currentImgIndex].badges.forEach(b => { drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant ?? b.colors, ctx, canvas.width); });
     }
 
-    // v24.4：無描邊奶油白、粉色漸層、兔兔及肉球；純 Canvas 動態繪製。
-    function drawPriceBadge(x,y,code,jpy,twd,cw=0,ch=0,variant="") {
-        const m=softBadgeLayout243(code,twd,variant,cw,ch);
+    // v24.13：純離屏繪製帶標籤的後台商品圖，零畫面閃爍、4 worker 平行無競態。
+    function renderPhotoToCanvas2413(im) {
+        const out = document.createElement('canvas');
+        const pic = im.imgElement;
+        out.width = pic.naturalWidth || pic.width;
+        out.height = pic.naturalHeight || pic.height;
+        const c = out.getContext('2d');
+        if (!c) throw uploadError237('手機無法配置圖片畫布，請減少照片數量', 'encode');
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, out.width, out.height);
+        c.drawImage(pic, 0, 0, out.width, out.height);
+        im.badges.forEach(b => {
+            drawPriceBadge(b.x, b.y, b.code, b.jpy, b.twd, b.cw, b.ch, b.variant ?? b.colors, c, out.width);
+        });
+        return out;
+    }
+
+    // v24.4 / v24.13：無描邊奶油白、粉色漸層、兔兔及肉球；支援任意 Canvas context。
+    function drawPriceBadge(x,y,code,jpy,twd,cw=0,ch=0,variant="",targetCtx=ctx,canvasWidth=canvas.width) {
+        const c=targetCtx;
+        const m=softBadgeLayout243(code,twd,variant,cw,ch,c,canvasWidth);
         const {fs,w,h,r}=m,l=x-w/2,t=y-h/2;
-        ctx.save();
-        function rounded(){const R=l+w,B=t+h;ctx.beginPath();ctx.moveTo(l+r,t);ctx.lineTo(R-r,t);ctx.quadraticCurveTo(R,t,R,t+r);ctx.lineTo(R,B-r);ctx.quadraticCurveTo(R,B,R-r,B);ctx.lineTo(l+r,B);ctx.quadraticCurveTo(l,B,l,B-r);ctx.lineTo(l,t+r);ctx.quadraticCurveTo(l,t,l+r,t);ctx.closePath();}
-        function grad(y1,y2,stops){const g=ctx.createLinearGradient(0,y1,0,y2);stops.forEach(([p,c])=>g.addColorStop(p,c));return g;}
-        function ellipse(cx,cy,rx,ry,color,rotation=0){ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,rotation,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
-        function soft(cx,cy,rx,ry,rotation=0){ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);const g=ctx.createRadialGradient(-rx*.24,-ry*.35,0,0,0,Math.max(rx,ry));g.addColorStop(0,'#ffffff');g.addColorStop(.65,'#fffaf7');g.addColorStop(1,'#efd7d0');ellipse(0,0,rx,ry,g);ctx.restore();}
-        function paw(cx,cy,scale,rotation){ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);ctx.scale(scale,scale);const g=grad(-.45,.55,[[0,'#ffc3cb'],[1,'#e99ba5']]);ellipse(-.34,-.12,.13,.16,g,-.4);ellipse(-.16,-.35,.13,.17,g,-.15);ellipse(.09,-.39,.13,.17,g,.15);ellipse(.31,-.21,.13,.16,g,.4);ctx.beginPath();ctx.moveTo(0,-.06);ctx.bezierCurveTo(-.24,-.09,-.38,.26,-.21,.37);ctx.bezierCurveTo(-.08,.45,.03,.32,.13,.38);ctx.bezierCurveTo(.38,.42,.4,.14,.23,.02);ctx.quadraticCurveTo(.12,-.1,0,-.06);ctx.fillStyle=g;ctx.fill();ctx.restore();}
-        function heart(cx,cy,size){ctx.save();ctx.translate(cx,cy);ctx.scale(size,size);ctx.rotate(-.17);ctx.beginPath();ctx.moveTo(0,.38);ctx.bezierCurveTo(-.5,.04,-.57,-.35,-.28,-.41);ctx.bezierCurveTo(-.13,-.45,-.02,-.31,0,-.2);ctx.bezierCurveTo(.16,-.49,.51,-.38,.46,-.1);ctx.bezierCurveTo(.43,.07,.19,.31,0,.38);ctx.fillStyle=grad(-.45,.4,[[0,'#ffc6cb'],[1,'#ee929d']]);ctx.fill();ctx.restore();}
+        c.save();
+        function rounded(){const R=l+w,B=t+h;c.beginPath();c.moveTo(l+r,t);c.lineTo(R-r,t);c.quadraticCurveTo(R,t,R,t+r);c.lineTo(R,B-r);c.quadraticCurveTo(R,B,R-r,B);c.lineTo(l+r,B);c.quadraticCurveTo(l,B,l,B-r);c.lineTo(l,t+r);c.quadraticCurveTo(l,t,l+r,t);c.closePath();}
+        function grad(y1,y2,stops){const g=c.createLinearGradient(0,y1,0,y2);stops.forEach(([p,col])=>g.addColorStop(p,col));return g;}
+        function ellipse(cx,cy,rx,ry,color,rotation=0){c.beginPath();c.ellipse(cx,cy,rx,ry,rotation,0,Math.PI*2);c.fillStyle=color;c.fill();}
+        function soft(cx,cy,rx,ry,rotation=0){c.save();c.translate(cx,cy);c.rotate(rotation);const g=c.createRadialGradient(-rx*.24,-ry*.35,0,0,0,Math.max(rx,ry));g.addColorStop(0,'#ffffff');g.addColorStop(.65,'#fffaf7');g.addColorStop(1,'#efd7d0');ellipse(0,0,rx,ry,g);c.restore();}
+        function paw(cx,cy,scale,rotation){c.save();c.translate(cx,cy);c.rotate(rotation);c.scale(scale,scale);const g=grad(-.45,.55,[[0,'#ffc3cb'],[1,'#e99ba5']]);ellipse(-.34,-.12,.13,.16,g,-.4);ellipse(-.16,-.35,.13,.17,g,-.15);ellipse(.09,-.39,.13,.17,g,.15);ellipse(.31,-.21,.13,.16,g,.4);c.beginPath();c.moveTo(0,-.06);c.bezierCurveTo(-.24,-.09,-.38,.26,-.21,.37);c.bezierCurveTo(-.08,.45,.03,.32,.13,.38);c.bezierCurveTo(.38,.42,.4,.14,.23,.02);c.quadraticCurveTo(.12,-.1,0,-.06);c.fillStyle=g;c.fill();c.restore();}
+        function heart(cx,cy,size){c.save();c.translate(cx,cy);c.scale(size,size);c.rotate(-.17);c.beginPath();c.moveTo(0,.38);c.bezierCurveTo(-.5,.04,-.57,-.35,-.28,-.41);c.bezierCurveTo(-.13,-.45,-.02,-.31,0,-.2);c.bezierCurveTo(.16,-.49,.51,-.38,.46,-.1);c.bezierCurveTo(.43,.07,.19,.31,0,.38);c.fillStyle=grad(-.45,.4,[[0,'#ffc6cb'],[1,'#ee929d']]);c.fill();c.restore();}
         // 兔兔在標籤上方，先畫耳朵及頭部，面板遮住下緣。
-        ctx.shadowColor='rgba(99,53,49,.20)';ctx.shadowBlur=fs*.19;ctx.shadowOffsetY=fs*.11;
+        c.shadowColor='rgba(99,53,49,.20)';c.shadowBlur=fs*.19;c.shadowOffsetY=fs*.11;
         soft(x-fs*.47,t-fs*1.02,fs*.34,fs*.61,-.30);
         soft(x+fs*.45,t-fs*1.02,fs*.34,fs*.59,.48);
-        ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+        c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
         ellipse(x-fs*.49,t-fs*1.04,fs*.16,fs*.38,'#fbd4d9',-.30);
         ellipse(x+fs*.44,t-fs*1.04,fs*.16,fs*.34,'#fbd4d9',.48);
         soft(x,t-fs*.27,fs*1.02,fs*.70);
         ellipse(x-fs*.36,t-fs*.36,fs*.095,fs*.13,'#51352c');ellipse(x+fs*.36,t-fs*.36,fs*.095,fs*.13,'#51352c');
         ellipse(x-fs*.59,t-fs*.13,fs*.15,fs*.085,'#f5b6bf');ellipse(x+fs*.59,t-fs*.13,fs*.15,fs*.085,'#f5b6bf');
         ellipse(x,t-fs*.29,fs*.055,fs*.04,'#ca8d84');
-        ctx.beginPath();ctx.moveTo(x-fs*.14,t-fs*.23);ctx.quadraticCurveTo(x-fs*.09,t-fs*.09,x,t-fs*.23);ctx.quadraticCurveTo(x+fs*.09,t-fs*.09,x+fs*.14,t-fs*.23);ctx.strokeStyle='#654439';ctx.lineWidth=fs*.045;ctx.lineCap='round';ctx.stroke();
+        c.beginPath();c.moveTo(x-fs*.14,t-fs*.23);c.quadraticCurveTo(x-fs*.09,t-fs*.09,x,t-fs*.23);c.quadraticCurveTo(x+fs*.09,t-fs*.09,x+fs*.14,t-fs*.23);c.strokeStyle='#654439';c.lineWidth=fs*.045;c.lineCap='round';c.stroke();
         heart(x+fs*1.42,t-fs*.67,fs*.68);
-        ctx.strokeStyle='#f5a9a1';ctx.lineWidth=fs*.09;ctx.lineCap='round';
-        [[-1.30,-.82,-1.43,-1.02],[-1.48,-.54,-1.69,-.66],[-1.52,-.28,-1.75,-.30]].forEach(([a,b,c,d])=>{ctx.beginPath();ctx.moveTo(x+a*fs,t+b*fs);ctx.lineTo(x+c*fs,t+d*fs);ctx.stroke();});
+        c.strokeStyle='#f5a9a1';c.lineWidth=fs*.09;c.lineCap='round';
+        [[-1.30,-.82,-1.43,-1.02],[-1.48,-.54,-1.69,-.66],[-1.52,-.28,-1.75,-.30]].forEach(([a,b,d1,d2])=>{c.beginPath();c.moveTo(x+a*fs,t+b*fs);c.lineTo(x+d1*fs,t+d2*fs);c.stroke();});
         // 單一不透明圓潤面板；無描邊、無黑框，僅使用柔和漸層與浮起陰影。
-        ctx.shadowColor='rgba(89,48,43,.29)';ctx.shadowBlur=fs*.34;ctx.shadowOffsetY=fs*.21;
-        rounded();ctx.fillStyle=grad(t,t+h,[[0,'#fffdf7'],[.52,'#fff6ee'],[.84,'#ffebe3'],[1,'#fbd8d9']]);ctx.fill();
-        ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-        ctx.save();rounded();ctx.clip();
+        c.shadowColor='rgba(89,48,43,.29)';c.shadowBlur=fs*.34;c.shadowOffsetY=fs*.21;
+        rounded();c.fillStyle=grad(t,t+h,[[0,'#fffdf7'],[.52,'#fff6ee'],[.84,'#ffebe3'],[1,'#fbd8d9']]);c.fill();
+        c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+        c.save();rounded();c.clip();
         // 淡粉雲朵融入底部，不形成邊框。
-        for(const sign of [-1,1]){const cx=x+sign*(w/2-fs*1.1);const cy=t+h+fs*.04;const g=ctx.createRadialGradient(cx,cy-fs*.25,0,cx,cy,fs*1.6);g.addColorStop(0,'rgba(248,166,181,.5)');g.addColorStop(1,'rgba(248,166,181,0)');ellipse(cx,cy,fs*1.55,fs*.78,g);}
-        ctx.restore();
+        for(const sign of [-1,1]){const cx=x+sign*(w/2-fs*1.1);const cy=t+h+fs*.04;const g=c.createRadialGradient(cx,cy-fs*.25,0,cx,cy,fs*1.6);g.addColorStop(0,'rgba(248,166,181,.5)');g.addColorStop(1,'rgba(248,166,181,0)');ellipse(cx,cy,fs*1.55,fs*.78,g);}
+        c.restore();
         // 小手只輕搭在上緣，保留文字可讀空間。
-        ctx.shadowColor='rgba(113,62,55,.18)';ctx.shadowBlur=fs*.12;ctx.shadowOffsetY=fs*.06;
+        c.shadowColor='rgba(113,62,55,.18)';c.shadowBlur=fs*.12;c.shadowOffsetY=fs*.06;
         soft(x-fs*.83,t+fs*.035,fs*.27,fs*.19);soft(x+fs*.83,t+fs*.035,fs*.27,fs*.19);
-        ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+        c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
         paw(l+fs*.96,y,fs*.91,-.23);paw(l+w-fs*.96,y,fs*.91,.23);
-        ctx.font=`bold ${fs}px ${m.fontStack}`;ctx.textAlign='left';ctx.textBaseline='middle';
+        c.font=`bold ${fs}px ${m.fontStack}`;c.textAlign='left';c.textBaseline='middle';
         let tx=x-m.textWidth/2;
         m.parts.forEach((part,i)=>{
-            ctx.fillStyle='#fffdf9';ctx.fillText(part,tx,y+fs*.07);ctx.fillStyle='#503229';ctx.fillText(part,tx,y+fs*.025);tx+=m.widths[i];
-            if(i<m.parts.length-1){const sx=tx+fs*.44;ctx.beginPath();ctx.moveTo(sx,y-fs*.50);ctx.lineTo(sx,y+fs*.50);ctx.lineCap='round';ctx.strokeStyle='#c7a39b';ctx.lineWidth=Math.max(.65,fs*.055);ctx.stroke();tx+=fs*.88;}
+            c.fillStyle='#fffdf9';c.fillText(part,tx,y+fs*.07);c.fillStyle='#503229';c.fillText(part,tx,y+fs*.025);tx+=m.widths[i];
+            if(i<m.parts.length-1){const sx=tx+fs*.44;c.beginPath();c.moveTo(sx,y-fs*.50);c.lineTo(sx,y+fs*.50);c.lineCap='round';c.strokeStyle='#c7a39b';c.lineWidth=Math.max(.65,fs*.055);c.stroke();tx+=fs*.88;}
         });
-        ctx.restore();
+        c.restore();
     }
 
     // v23.3 — 雲端圖片分級壓縮，選擇性預上傳，保持匯出標價圖畫質與原本 GAS API。
@@ -1250,12 +1401,16 @@
             tasks.get(key).entries.push({productCode:entry.code,newPrice:entry.b.twd,colors:entry.b.colors||'',productName:entry.b.title||'',productChannel:activeWorkspace244});
         });return [...tasks.values()];
     }
-    function prepareUploadBlob237(task,quality){
+    async function prepareUploadBlob237(task,quality){
         const entry=task.entry;
-        if(entry.groupId){const composite=renderGroupComposite(entry.members);try{return compressedUploadBlob(composite,quality,entry.members.length);}finally{composite.width=composite.height=1;}}
-        const originalIndex=currentImgIndex;
-        try{const index=entry.members[0].index,im=imageFiles[index].imgElement;currentImgIndex=index;canvas.width=im.width;canvas.height=im.height;redrawCanvas();return compressedUploadBlob(canvas,quality,1);}
-        finally{if(originalIndex>=0)switchImage(originalIndex);}
+        if(entry.groupId){
+            const composite=renderGroupComposite(entry.members);
+            try{return await compressedUploadBlob(composite,quality,entry.members.length);}
+            finally{composite.width=composite.height=1;}
+        }
+        const rendered=renderPhotoToCanvas2413(entry.members[0].im);
+        try{return await compressedUploadBlob(rendered,quality,1);}
+        finally{rendered.width=rendered.height=1;}
     }
     function blobBase64237(blob){return new Promise((resolve,reject)=>{
         const reader=new FileReader();reader.onload=()=>{const result=String(reader.result||'');const comma=result.indexOf(',');if(comma<0||!result.slice(comma+1))reject(uploadError237('Base64 轉換失敗','encode'));else resolve(result.slice(comma+1));};reader.onerror=reader.onabort=()=>reject(uploadError237('Base64 圖片讀取失敗','encode'));reader.readAsDataURL(blob);
@@ -1323,10 +1478,105 @@
         catch(e){status.textContent='❌ '+safeUploadMessage237(e.message);}
         finally{batchBusy=false;btn.disabled=relayInput238.disabled=false;}
     }
+    // v24.13：標價後背景靜默預傳（不鎖定主畫面，正式同步自動沿用已就緒／進行中的任務）。
+    function inflightKey2413(ws,epoch,task){return ws+'|'+epoch+'|'+task.key+'|'+task.fingerprint;}
+    function scheduleAutoPreupload2413(delay=1500){
+        if(autoPreuploadTimer2413)clearTimeout(autoPreuploadTimer2413);
+        if(!isAutoPreuploadEnabled2413())return;
+        autoPreuploadTimer2413=setTimeout(()=>{autoPreuploadTimer2413=null;runAutoPreupload2413();},delay);
+    }
+    async function runAutoPreupload2413(){
+        if(!isAutoPreuploadEnabled2413()||batchBusy||loadingPhotos||exportingPhotos||isDragging||isDrawingBox)return;
+        if(document.querySelector('.modal-overlay[style*="flex"]'))return;
+        const mode=document.getElementById('upload-transport')?.value||'relay';
+        const relaySecret=relayInput238.value.trim();
+        if(mode==='relay'&&!relaySecret)return;
+        const quality=document.getElementById('upload-quality')?.value||'fast';
+        const key=uploadKeyOverride237||IMGBB_API_KEY;
+        const myWs=activeWorkspace244, myEpoch=sessionEpoch;
+        let entries;
+        try{const all=currentEntries2462();entries=[...unsynced2462(all),...changed2462(all)];}catch(e){return;}
+        if(!entries.length)return;
+        const tasks=uploadTasks233(entries,quality).filter(t=>!t.cached&&!preuploadInFlight2413.has(inflightKey2413(myWs,myEpoch,t)));
+        if(!tasks.length)return;
+        const validUrlRe=/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i;
+        autoPreuploadActiveCount2413+=tasks.length;
+        refreshLiveState2462();
+        try{
+            const prepared=[];
+            for(let i=0;i<tasks.length;i+=2){
+                if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
+                const slice=tasks.slice(i,i+2);
+                const settled=await Promise.allSettled(slice.map(async task=>{
+                    const blob=await prepareUploadBlob237(task,quality);
+                    return {task,blob,image:mode==='relay'?await blobBase64237(blob):null};
+                }));
+                settled.forEach(r=>{if(r.status==='fulfilled')prepared.push(r.value);});
+            }
+            if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244||!prepared.length)return;
+            if(mode==='relay'){
+                const chunks=[];let chunk=[],chunkBytes=0;
+                for(const q of prepared){
+                    if(chunk.length&&(chunk.length>=4||chunkBytes+q.image.length>900000)){chunks.push(chunk);chunk=[];chunkBytes=0;}
+                    chunk.push(q);chunkBytes+=q.image.length;
+                }
+                if(chunk.length)chunks.push(chunk);
+                let nextChunk=0;
+                async function bgRelayWorker(){
+                    while(nextChunk<chunks.length){
+                        if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
+                        const part=chunks[nextChunk++];
+                        const p=(async()=>{
+                            try{
+                                const res=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));
+                                if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
+                                if(Array.isArray(res.results)&&res.results.length===part.length){
+                                    part.forEach((q,idx)=>{
+                                        const r=res.results[idx];
+                                        if(r&&r.ok&&validUrlRe.test(r.url||'')){
+                                            uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});
+                                        }
+                                    });
+                                }
+                            }catch(e){}
+                        })();
+                        part.forEach(q=>preuploadInFlight2413.set(inflightKey2413(myWs,myEpoch,q.task),p));
+                        try{await p;}finally{part.forEach(q=>preuploadInFlight2413.delete(inflightKey2413(myWs,myEpoch,q.task)));}
+                        refreshLiveState2462();
+                    }
+                }
+                await Promise.all(Array.from({length:Math.min(2,chunks.length)},()=>bgRelayWorker()));
+            }else{
+                let nextIdx=0;
+                async function bgDirectWorker(){
+                    while(nextIdx<prepared.length){
+                        if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
+                        const q=prepared[nextIdx++], ik=inflightKey2413(myWs,myEpoch,q.task);
+                        const p=(async()=>{
+                            try{
+                                const res=await uploadPhoto237(q.blob,mode,key,()=>{});
+                                if(myEpoch===sessionEpoch&&myWs===activeWorkspace244&&res?.url){
+                                    uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:res.url});
+                                }
+                            }catch(e){}
+                        })();
+                        preuploadInFlight2413.set(ik,p);
+                        try{await p;}finally{preuploadInFlight2413.delete(ik);}
+                        refreshLiveState2462();
+                    }
+                }
+                await Promise.all(Array.from({length:Math.min(3,prepared.length)},()=>bgDirectWorker()));
+            }
+        }finally{
+            autoPreuploadActiveCount2413=Math.max(0,autoPreuploadActiveCount2413-tasks.length);
+            refreshLiveState2462();
+        }
+    }
     async function syncPipeline233(btn,preuploadOnly,selectedEntries){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
         let entries;try{entries=selectedEntries||collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
+        if(autoPreuploadTimer2413){clearTimeout(autoPreuploadTimer2413);autoPreuploadTimer2413=null;}
         const originalText=btn.innerText,started=performance.now(),qualityEl=document.getElementById('upload-quality'),quality=qualityEl.value;
         const transportEl=document.getElementById('upload-transport'),mode=transportEl.value,key=uploadKeyOverride237||IMGBB_API_KEY;
         const preBtn=document.getElementById('preupload-btn'),syncBtn=document.getElementById('sync-backend-btn');
@@ -1335,17 +1585,35 @@
         let uploaded=0,reused=0,bytes=0,compressionMs=0,backendStarted=0,phase='image',failed=0,next=0;
         let attemptsNotice='',stopError=null;const errors=[],providerCounts={cloudinary:0,imgbb:0};
         const slider=document.getElementById('size-slider');const sliderWasDisabled=slider.disabled;
+        const myWs=activeWorkspace244, myEpoch=sessionEpoch;
         batchBusy=true;slider.disabled=true;relayInput238.disabled=relayCheck.disabled=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
-        syncReport('正在準備圖片…');
+        syncReport('正在準備圖片…');setQuickStatus2413('⏳ 正在準備同步圖片…');
         try{
             const tasks=uploadTasks233(entries,quality),results=new Array(tasks.length);
-            function progress(){syncReport(`圖片已就緒 ${uploaded+reused}/${tasks.length} 張｜新傳 ${uploaded} 張｜沿用 ${reused} 張｜失敗 ${failed} 張`+(attemptsNotice?'\n'+attemptsNotice:'')+(errors.length?'\n'+errors.join('\n'):''));}
+            function progress(){
+                const done=uploaded+reused;
+                syncReport(`圖片已就緒 ${done}/${tasks.length} 張｜新傳 ${uploaded} 張｜沿用 ${reused} 張｜失敗 ${failed} 張`+(attemptsNotice?'\n'+attemptsNotice:'')+(errors.length?'\n'+errors.join('\n'):''));
+                if(phase==='image'){
+                    btn.innerText=`⏳ 圖片同步中 (${done}/${tasks.length})...`;
+                    setQuickStatus2413(`⏳ 圖片就緒 ${done}/${tasks.length} 張（新傳 ${uploaded}｜預傳沿用 ${reused}）`+(attemptsNotice?'｜'+attemptsNotice:''));
+                }
+            }
             const relayQueue=[];
             async function worker(){
                 while(next<tasks.length){
                     const index=next++,task=tasks[index],label='商品 '+task.entries.map(e=>e.productCode).join('、');
                     try{
                         let url=task.cached?.url;
+                        // v24.13：若背景預傳正在進行相同圖片，直接等待其完成並沿用結果。
+                        if(!url){
+                            const inflight=preuploadInFlight2413.get(inflightKey2413(myWs,myEpoch,task));
+                            if(inflight){
+                                attemptsNotice='等待背景預傳完成…';progress();
+                                await inflight;
+                                const refreshed=uploadedPhotoCache.get(task.key);
+                                if(refreshed&&refreshed.fingerprint===task.fingerprint)url=refreshed.url;
+                            }
+                        }
                         if(url){reused++;}
                         else{
                             if(stopError)throw stopError;
@@ -1364,56 +1632,62 @@
                     progress();
                 }
             }
-            // 同時最多四個圖片任務，避免手機大量畫布與瞬間請求過多；保持成功結果快取。
+            // 同時最多四個離屏畫布壓縮任務；保持成功結果快取。
             await Promise.all(Array.from({length:Math.min(4,tasks.length)},()=>worker()));
             if(mode==='relay'&&relayQueue.length){
                 relayQueue.sort((a,b)=>a.index-b.index);
-                // 每批最多三張、Base64 約 650 KB；大型單張維持 GAS 原本限制。
+                // v24.13：每批最多 4 張（對齊 GAS UrlFetchApp.fetchAll 平行度）、Base64 約 900 KB，雙批平行代傳。
                 const chunks=[];let chunk=[],chunkBytes=0;
-                for(const q of relayQueue){if(chunk.length&&(chunk.length>=3||chunkBytes+q.image.length>650000)){chunks.push(chunk);chunk=[];chunkBytes=0;}chunk.push(q);chunkBytes+=q.image.length;}if(chunk.length)chunks.push(chunk);
-                let stopRelay=null;
-                for(let ci=0;ci<chunks.length;ci++){
-                    const part=chunks[ci];attemptsNotice='GAS 代傳第 '+(ci+1)+'/'+chunks.length+' 批（'+part.length+' 張）…';progress();
-                    try{
-                        if(stopRelay)throw stopRelay;
-                        let response;
-                        for(let attempt=0;attempt<2;attempt++){
-                            try{response=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));break;}
-                            catch(e){if(attempt||e.kind!=='network')throw e;attemptsNotice='GAS 圖片傳輸中斷，正在重試本小批一次…';progress();await sleep237(900);}
-                        }
-                        if(!Array.isArray(response.results)||response.results.length!==part.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
-                        part.forEach((q,i)=>{
-                            const r=response.results[i];
-                            if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
-                                uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
-                                results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
-                                if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
-                            }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
-                        });
-                    }catch(e){failed+=part.length;errors.push('GAS 代傳第 '+(ci+1)+' 批：'+safeUploadMessage237(e.message));if(['network','auth','config','rate'].includes(e.kind))stopRelay=e;}
-                    progress();
+                for(const q of relayQueue){if(chunk.length&&(chunk.length>=4||chunkBytes+q.image.length>900000)){chunks.push(chunk);chunk=[];chunkBytes=0;}chunk.push(q);chunkBytes+=q.image.length;}if(chunk.length)chunks.push(chunk);
+                let stopRelay=null,nextChunk=0,doneChunks=0;
+                async function relayWorker(){
+                    while(nextChunk<chunks.length){
+                        const ci=nextChunk++,part=chunks[ci];
+                        attemptsNotice='GAS 平行代傳中（已完成 '+doneChunks+'/'+chunks.length+' 批｜本批 '+part.length+' 張）…';progress();
+                        try{
+                            if(stopRelay)throw stopRelay;
+                            let response;
+                            for(let attempt=0;attempt<2;attempt++){
+                                try{response=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));break;}
+                                catch(e){if(attempt||e.kind!=='network')throw e;attemptsNotice='GAS 第 '+(ci+1)+' 批傳輸中斷，正在重試一次…';progress();await sleep237(900);}
+                            }
+                            if(!Array.isArray(response.results)||response.results.length!==part.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
+                            part.forEach((q,i)=>{
+                                const r=response.results[i];
+                                if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
+                                    uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
+                                    results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
+                                    if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
+                                }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
+                            });
+                        }catch(e){failed+=part.length;errors.push('GAS 代傳第 '+(ci+1)+' 批：'+safeUploadMessage237(e.message));if(['network','auth','config','rate'].includes(e.kind))stopRelay=e;}
+                        doneChunks++;progress();
+                    }
                 }
+                await Promise.all(Array.from({length:Math.min(2,chunks.length)},()=>relayWorker()));
                 attemptsNotice='圖床結果：Cloudinary '+providerCounts.cloudinary+' 張｜ImgBB '+providerCounts.imgbb+' 張';progress();
             }
 
             const detail=`圖片準備＋上傳：${seconds233(performance.now()-started)}（各圖壓縮累計 ${seconds233(compressionMs)}，可重疊）\n新傳 ${uploaded} 張｜沿用 ${reused} 張｜JPEG 圖片容量約 ${(bytes/1024).toFixed(0)} KB（不含重試及 Base64 額外容量）`+(mode==='relay'?`\n圖床：Cloudinary ${providerCounts.cloudinary} 張｜ImgBB ${providerCounts.imgbb} 張（僅新傳）`:'');
             if(failed){
                 const report=`❌ 圖片上傳失敗 ${failed}/${tasks.length} 張，尚未送出 Google 商品資料。\n${errors.join('\n')}\n${detail}\n已成功的照片會在本次工作區重試時沿用。`;
-                syncReport(report);alert('❌ 圖片未全部上傳，未建立商品。\n'+errors.slice(0,3).join('\n')+(errors.length>3?'\n其餘錯誤請看下方同步紀錄。':'')+'\n請保留照片及標籤，再依錯誤原因重試。');return;
+                syncReport(report);setQuickStatus2413(`❌ ${failed}/${tasks.length} 張圖片上傳失敗，請重試（成功照片已快取）`);
+                alert('❌ 圖片未全部上傳，未建立商品。\n'+errors.slice(0,3).join('\n')+(errors.length>3?'\n其餘錯誤請看下方同步紀錄。':'')+'\n請保留照片及標籤，再依錯誤原因重試。');return;
             }
             if(preuploadOnly){syncReport('✅ 圖片已預先上傳，尚未建立商品。請按正式同步。\n'+detail);showToast('✅ 圖片已就緒，尚未建檔');return;}
             const batchData=results.flat();phase='backend';
             entries.forEach(e=>state2462().uncertain.add(e.code));
-            btn.innerText='⏳ 正在確認 Google 後台寫入...';syncReport(detail+'\n正在等待 Google 後台確認…');backendStarted=performance.now();
+            btn.innerText='⏳ 寫入 Google 後台確認中...';syncReport(detail+'\n正在等待 Google 後台確認…');setQuickStatus2413('⏳ 圖片完成，正在寫入 Google 後台（短網址已並行準備）…');backendStarted=performance.now();
             const result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})},45000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));
             if(!result.ok||result.text.trim()!=='success')throw Error('Google 後台 HTTP '+result.status+'：'+safeUploadMessage237(result.text));
             const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
+            lastSyncSummary2413=`上次同步 ${batchData.length} 筆｜總耗時 ${seconds233(finished-started)}（沿用預傳 ${reused} 張）`;
             syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
             showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
             noteSynced2462(entries);renderThumbnailStrip();
             return true;
-        }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');alert('❌ '+msg+'\n'+why);}
-        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;}
+        }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');setQuickStatus2413('⚠️ '+msg);alert('❌ '+msg+'\n'+why);}
+        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;refreshLiveState2462();}
     }
     // v24.6-LiveShare：必須收到 GAS success 後才允許分享，無法自行選取聊天室或代按送出。
     let liveSharePackage25113=null, liveShareSending25113=false, liveRecord2462=null;
@@ -1467,15 +1741,35 @@
     }
     async function prepareLiveShare25113(btn){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        if(!imageFiles.length){
+            showToast('⚠️ 尚未上傳照片，請先從相簿選擇照片');
+            document.getElementById('image-loader').click();
+            return;
+        }
         let entries;
-        try{const all=currentEntries2462();entries=unsynced2462(all);if(!entries.length){if(state2462().pending.length)return reopenLiveBatch2462();return showToast('沒有新商品可同步；已發布的商品不會重送。');}assertSeparate2462(entries,all);if(!confirmUncertain2462(entries))return;}
-        catch(e){return alert(e.message);}
+        try{
+            const all=currentEntries2462();entries=unsynced2462(all);
+            if(!entries.length){
+                if(state2462().pending.length)return reopenLiveBatch2462();
+                if(!all.length){
+                    showToast('⚠️ 尚有 '+imageFiles.length+' 張照片未標價，已開啟批次標價面板');
+                    openBatchPrice();
+                    return;
+                }
+                const updated=changed2462(all);
+                if(updated.length)return showToast('⚠️ 有 '+updated.length+' 筆已同步商品修改了標籤，請展開「測試使用」按藍色按鈕更新');
+                return showToast('目前標價商品皆已同步；若要更新原商品，請展開「測試使用」按藍色按鈕');
+            }
+            assertSeparate2462(entries,all);if(!confirmUncertain2462(entries))return;
+        }catch(e){return alert(e.message);}
         let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value;
         if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
         try{if(mode!=='legacy')buildLineCopy(oaId,'',entries,'quick');}catch(e){return alert(e.message);}
-        const old=btn.innerText;btn.disabled=true;
-        try{if(await syncPipeline233(btn,false,entries)!==true)return;const st=state2462();await openLiveBatch2462(st.pending[st.pending.length-1]);}
-        finally{btn.disabled=false;btn.innerText=old;refreshLiveState2462();}
+        btn.disabled=true;
+        // v24.13：同步按下瞬間即並行抓取短網址（GAS 端走 UserLock 不擋寫入），縮短彈窗等待至 0 秒。
+        const prewarmShortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>{const el=document.getElementById('short-copy-status');if(el)el.textContent=t;}).catch(()=>null):Promise.resolve(null);
+        try{if(await syncPipeline233(btn,false,entries)!==true)return;const st=state2462();await openLiveBatch2462(st.pending[st.pending.length-1],prewarmShortPromise);}
+        finally{btn.disabled=false;refreshLiveState2462();}
     }
     async function reopenLiveBatch2462(){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
@@ -1483,7 +1777,7 @@
         // 按最早批次開啟；新商品同步時仍直接開啟本次新批次。
         await openLiveBatch2462(pending[0]);
     }
-    async function openLiveBatch2462(record){
+    async function openLiveBatch2462(record,prewarmShortPromise=null){
         if(!record||batchBusy||loadingPhotos||exportingPhotos)return;
         const st=state2462();if(!st.pending.includes(record))return;
         batchBusy=true;exportingPhotos=true;
@@ -1493,28 +1787,31 @@
                 let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value,greeting=document.getElementById('promo-text').value.trim();
                 if(!oaId)throw Error('請先設定 LINE 官方帳號 ID');if(!oaId.startsWith('@'))oaId='@'+oaId;
                 if(mode!=='legacy')buildLineCopy(oaId,greeting,entries,'quick');
-                const shortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t):Promise.resolve(null);
-                // v24.12：社群發文只輸出未疊加價格標籤的匯入照片。
-                // 不讀取預覽 canvas、不切換目前照片；主分享、捷徑備援及重試共用此批檔案。
-                // 保留匯入時的尺寸/壓縮、原本後台同步及文案產生流程。
+                const shortPromise=mode==='short'?(prewarmShortPromise||resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t)):Promise.resolve(null);
+                // v24.12 / v24.13：社群發文只輸出未疊加價格標籤的匯入照片；直接沿用匯入時產生的 cleanBlob，零重編碼秒出。
                 const photos=new Set(entries.flatMap(e=>e.members.map(m=>m.im))),files=[];
                 for(const photo of imageFiles){
                     if(!photos.has(photo))continue;
-                    const im=photo.imgElement,w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
-                    if(!w||!h)throw Error('商品照片尺寸無效，請確認照片已載入');
-                    const out=document.createElement('canvas');
-                    try{
-                        const scale=Math.min(1,1600/Math.max(w,h));
-                        out.width=Math.max(1,Math.round(w*scale));out.height=Math.max(1,Math.round(h*scale));
-                        const c=out.getContext('2d');if(!c)throw Error('無法建立分享圖片畫布');
-                        c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);
-                        c.drawImage(im,0,0,out.width,out.height);
-                        const blob=await encodeJpeg237(out,0.88);
-                        if(!blob||!blob.size)throw Error('照片編碼失敗');
-                        files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+entries[0].code+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));
-                    }finally{out.width=out.height=1;}
+                    let blob=photo.cleanBlob;
+                    if(!blob||!blob.size){
+                        const im=photo.imgElement,w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+                        if(!w||!h)throw Error('商品照片尺寸無效，請確認照片已載入');
+                        const out=document.createElement('canvas');
+                        try{
+                            const scale=Math.min(1,1600/Math.max(w,h));
+                            out.width=Math.max(1,Math.round(w*scale));out.height=Math.max(1,Math.round(h*scale));
+                            const c=out.getContext('2d');if(!c)throw Error('無法建立分享圖片畫布');
+                            c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);
+                            c.drawImage(im,0,0,out.width,out.height);
+                            blob=await encodeJpeg237(out,0.88);
+                        }finally{out.width=out.height=1;}
+                    }
+                    if(!blob||!blob.size)throw Error('照片編碼失敗');
+                    files.push(new File([blob],workspaceLabels244[activeWorkspace244]+'_'+entries[0].code+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));
                 }
-                const short=await shortPromise;entriesForRecord2462(record);
+                let short=await shortPromise;
+                if(mode==='short'&&!short)short=await resolveShortLinks242(entries,relayInput238.value.trim(),t=>document.getElementById('short-copy-status').textContent=t);
+                entriesForRecord2462(record);
                 if(!files.length)throw Error('沒有可分享的商品照片');
                 const text=short?buildShortLineCopy242(greeting,entries,short.links):buildLineCopy(oaId,greeting,entries,mode);
                 record.package={files,text,note:short?.note||''};
@@ -1533,8 +1830,21 @@
         }catch(e){alert('本批已同步後台，不必重送。待發布批次仍保留。\n'+safeUploadMessage237(e.message));}
         finally{batchBusy=false;exportingPhotos=false;refreshLiveState2462();}
     }
-    function closeLiveShare25113(){if(liveShareSending25113||document.getElementById('live-ordered-confirm-248').style.display==='flex')return;document.getElementById('live-share-modal').style.display='none';document.querySelector('.container').inert=false;document.getElementById('live-share-text').value='';liveSharePackage25113=null;liveRecord2462=null;refreshLiveState2462();document.getElementById('live-share-top-btn').focus();}
-    function finishLiveBatch2462(){
+    function closeLiveShare25113(opts={}){
+        if(liveShareSending25113||document.getElementById('live-ordered-confirm-248').style.display==='flex')return;
+        document.getElementById('live-share-modal').style.display='none';
+        document.querySelector('.container').inert=false;
+        document.getElementById('live-share-text').value='';
+        liveSharePackage25113=null;liveRecord2462=null;
+        refreshLiveState2462();
+        if(opts.scrollToTop){
+            window.scrollTo({top:0,behavior:'smooth'});
+            document.getElementById('upload-photos-btn')?.focus({preventScroll:true});
+        }else{
+            document.getElementById('live-share-top-btn')?.focus({preventScroll:true});
+        }
+    }
+    function finishLiveBatch2462(openPicker=false){
         if(liveShareSending25113||!liveRecord2462)return;
         const st=state2462(),record=liveRecord2462;
         try{
@@ -1545,10 +1855,12 @@
             // 快取以照片物件 ID 為鍵，移除已發布照片不影響其他照片的快取。
             const removedIds=new Set([...photos].map(photoId2462));
             for(const key of uploadedPhotoCache.keys()){if(removedIds.has(Number(key.split(':').pop())))uploadedPhotoCache.delete(key);}
+            photos.forEach(revokePhotoUrl2413);
             imageFiles=imageFiles.filter(im=>!photos.has(im));currentImgIndex=imageFiles.indexOf(old);
-            closeLiveShare25113();
+            closeLiveShare25113({scrollToTop:true});
             if(imageFiles.length){switchImage(currentImgIndex>=0?currentImgIndex:0);}else{currentImgIndex=-1;canvas.width=canvas.height=1;canvas.style.display='none';document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();}
             showToast('✅ 本批已完成，其他照片及後台商品保留');
+            if(openPicker&&imageFiles.length<MAX_PHOTOS){document.getElementById('image-loader').click();}
         }catch(e){alert(e.message);}
     }
     // v24.8：以待發布 record 記錄本次工作階段的分享進度；不再將 files + text 同時交給 LINE。
@@ -1586,6 +1898,12 @@
     function confirmOrderedShare248(){
         if(!liveRecord2462||liveShareSending25113||orderedStage248()!=='confirm')return;
         liveRecord2462.orderedStage248='done';updateOrderedShare248();closeOrderedConfirm248();showToast('✅ LINE 圖文發送已確認');
+    }
+    function confirmOrderedAndNext2413(){
+        if(!liveRecord2462||liveShareSending25113)return;
+        if(orderedStage248()==='confirm')liveRecord2462.orderedStage248='done';
+        closeOrderedConfirm248();
+        finishLiveBatch2462(true);
     }
     function closeOrderedConfirm248(){
         document.getElementById('live-ordered-confirm-248').style.display='none';

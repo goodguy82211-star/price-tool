@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.13">
+<html lang="zh-TW" data-tool-version="24.14">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.13 極速並行預傳＋流暢接力｜無框奶油Q版標籤預覽)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.14 圖片邊壓縮邊上傳｜無框奶油Q版標籤預覽)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -261,7 +261,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.13)
+        ⚡ 連線標價與推播工具 (v24.14)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -1198,6 +1198,21 @@
         // 兩分頁都使用點擊標價，不再提供框選遮蓋。
     }
 
+    // 拖曳時每個螢幕影格最多重畫一次，放開時立即補上最後位置。
+    let dragFrame2414 = null;
+    function scheduleDragDraw2414() {
+        if (dragFrame2414 !== null) return;
+        dragFrame2414 = requestAnimationFrame(() => {
+            dragFrame2414 = null;
+            redrawCanvas();
+        });
+    }
+    function flushDragDraw2414() {
+        if (dragFrame2414 === null) return;
+        cancelAnimationFrame(dragFrame2414);
+        dragFrame2414 = null;
+        redrawCanvas();
+    }
     function handlePointerMove(e) {
         if (currentImgIndex === -1) return;
         if (e.type === 'mousemove' && Date.now() - lastTouchTime2413 < 600) return;
@@ -1205,7 +1220,7 @@
         const pos = getPointerPos(e);
         if (isDragging && dragTargetIndex !== -1) {
             isClick = false; imageFiles[currentImgIndex].badges[dragTargetIndex].x = pos.x - dragOffsetX; 
-            imageFiles[currentImgIndex].badges[dragTargetIndex].y = pos.y - dragOffsetY; redrawCanvas();
+            imageFiles[currentImgIndex].badges[dragTargetIndex].y = pos.y - dragOffsetY; scheduleDragDraw2414();
         } else if (isDrawingBox) {
             isClick = false; boxCurrentX = pos.x; boxCurrentY = pos.y; redrawCanvas();
             ctx.save(); ctx.strokeStyle = "#e53e3e"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
@@ -1221,7 +1236,7 @@
         if (e.type === 'touchend') lastTouchTime2413 = Date.now();
         else if (e.type === 'mouseup' && Date.now() - lastTouchTime2413 < 600) return;
         if (currentImgIndex === -1 || batchBusy || document.getElementById('batch-price-modal').style.display==='flex' || document.getElementById('badge-input-modal').style.display==='flex') {isDragging=false;dragTargetIndex=-1;isDrawingBox=false;return;}
-        if (isDragging) { isDragging = false; dragTargetIndex = -1; if (!isClick) scheduleAutoPreupload2413(); } 
+        if (isDragging) { isDragging = false; dragTargetIndex = -1; flushDragDraw2414(); if (!isClick) scheduleAutoPreupload2413(); }
         else if (isDrawingBox) {
             isDrawingBox = false;
             let w = Math.abs(boxCurrentX - startX); let h = Math.abs(boxCurrentY - startY);
@@ -1245,10 +1260,10 @@
     }
 
     canvas.addEventListener('mousedown', handlePointerDown); canvas.addEventListener('mousemove', handlePointerMove); canvas.addEventListener('mouseup', handlePointerUp);
-    canvas.addEventListener('mouseleave', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
+    canvas.addEventListener('mouseleave', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; flushDragDraw2414(); } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
     canvas.addEventListener('dblclick', function(e) { triggerDoubleTap(getPointerPos(e)); });
     canvas.addEventListener('touchstart', handlePointerDown, { passive: false }); canvas.addEventListener('touchmove', handlePointerMove, { passive: false }); canvas.addEventListener('touchend', handlePointerUp);
-    canvas.addEventListener('touchcancel', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
+    canvas.addEventListener('touchcancel', function() { if (isDragging) { isDragging = false; dragTargetIndex = -1; flushDragDraw2414(); } if (isDrawingBox) { isDrawingBox = false; redrawCanvas(); } });
 
     function redrawCanvas() {
         if (currentImgIndex === -1) return;
@@ -1478,14 +1493,71 @@
         catch(e){status.textContent='❌ '+safeUploadMessage237(e.message);}
         finally{batchBusy=false;btn.disabled=relayInput238.disabled=false;}
     }
-    // v24.13：標價後背景靜默預傳（不鎖定主畫面，正式同步自動沿用已就緒／進行中的任務）。
+    // v24.14：壓縮一有結果就安排代傳，最多同時兩批；第一批兩張先送，後續最多四張。
+    function createRelayQueue2414(secret, onResult, onFailure, onProgress) {
+        const waiting = [], jobs = [];
+        let free = 2, chunk = [], chunkBytes = 0, scheduled = 0, completed = 0, fatal = null;
+        async function acquire() {
+            if (free > 0) { free--; return; }
+            await new Promise(resolve => waiting.push(resolve));
+        }
+        function release() {
+            const next = waiting.shift();
+            if (next) next(); else free++;
+        }
+        function dispatch(part) {
+            scheduled++;
+            jobs.push((async () => {
+                await acquire();
+                try {
+                    if (fatal) throw fatal;
+                    let response;
+                    for (let attempt = 0; attempt < 2; attempt++) {
+                        try { response = await relayCall238('imageRelayV238', secret, part.map(q => q.image)); break; }
+                        catch (e) {
+                            if (attempt || e.kind !== 'network') throw e;
+                            await sleep237(900);
+                        }
+                    }
+                    if (!Array.isArray(response.results) || response.results.length !== part.length)
+                        throw uploadError237('GAS 回傳圖片數量不符，請先核對上傳結果', 'api');
+                    onResult(part, response);
+                } catch (e) {
+                    if (['network', 'auth', 'config', 'rate'].includes(e.kind)) fatal = e;
+                    onFailure(part, e);
+                } finally {
+                    completed++;
+                    if (onProgress) onProgress(completed, scheduled);
+                    release();
+                }
+            })());
+        }
+        return {
+            add(item) {
+                if (chunk.length && (chunk.length >= 4 || chunkBytes + item.image.length > 900000)) {
+                    dispatch(chunk); chunk = []; chunkBytes = 0;
+                }
+                chunk.push(item); chunkBytes += item.image.length;
+                if (chunk.length >= (scheduled ? 4 : 2)) {
+                    dispatch(chunk); chunk = []; chunkBytes = 0;
+                }
+            },
+            async finish() {
+                if (chunk.length) { dispatch(chunk); chunk = []; chunkBytes = 0; }
+                await Promise.all(jobs);
+            }
+        };
+    }
+    // v24.14：標價後背景預傳；在壓縮開始前就登記任務，正式同步可等待並沿用。
     function inflightKey2413(ws,epoch,task){return ws+'|'+epoch+'|'+task.key+'|'+task.fingerprint;}
     function scheduleAutoPreupload2413(delay=1500){
         if(autoPreuploadTimer2413)clearTimeout(autoPreuploadTimer2413);
         if(!isAutoPreuploadEnabled2413())return;
         autoPreuploadTimer2413=setTimeout(()=>{autoPreuploadTimer2413=null;runAutoPreupload2413();},delay);
     }
+    let autoPreuploadRunning2414=false, autoPreuploadQueued2414=false;
     async function runAutoPreupload2413(){
+        if(autoPreuploadRunning2414){autoPreuploadQueued2414=true;return;}
         if(!isAutoPreuploadEnabled2413()||batchBusy||loadingPhotos||exportingPhotos||isDragging||isDrawingBox)return;
         if(document.querySelector('.modal-overlay[style*="flex"]'))return;
         const mode=document.getElementById('upload-transport')?.value||'relay';
@@ -1494,82 +1566,73 @@
         const quality=document.getElementById('upload-quality')?.value||'fast';
         const key=uploadKeyOverride237||IMGBB_API_KEY;
         const myWs=activeWorkspace244, myEpoch=sessionEpoch;
+        const current=()=>myWs===activeWorkspace244&&myEpoch===sessionEpoch;
         let entries;
         try{const all=currentEntries2462();entries=[...unsynced2462(all),...changed2462(all)];}catch(e){return;}
         if(!entries.length)return;
         const tasks=uploadTasks233(entries,quality).filter(t=>!t.cached&&!preuploadInFlight2413.has(inflightKey2413(myWs,myEpoch,t)));
         if(!tasks.length)return;
         const validUrlRe=/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i;
-        autoPreuploadActiveCount2413+=tasks.length;
+        // 先登記全部圖片的處理 Promise，避免立即按同步時同一張重複壓縮、上傳。
+        const reserved=tasks.map(task=>{
+            let resolve;
+            const promise=new Promise(done=>{resolve=done;});
+            const inflight=inflightKey2413(myWs,myEpoch,task);
+            preuploadInFlight2413.set(inflight,promise);
+            return {...task,inflight,promise,resolve,settled:false};
+        });
+        function settle(q){
+            if(q.settled)return;
+            q.settled=true;
+            if(preuploadInFlight2413.get(q.inflight)===q.promise)preuploadInFlight2413.delete(q.inflight);
+            q.resolve();
+            if(current())refreshLiveState2462();
+        }
+        function remember(q,url){
+            if(current()&&q.fingerprint===uploadFingerprint(q.entry,quality))
+                uploadedPhotoCache.set(q.key,{fingerprint:q.fingerprint,url});
+            settle(q);
+        }
+        autoPreuploadRunning2414=true;
+        autoPreuploadActiveCount2413+=reserved.length;
         refreshLiveState2462();
         try{
-            const prepared=[];
-            for(let i=0;i<tasks.length;i+=2){
-                if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
-                const slice=tasks.slice(i,i+2);
-                const settled=await Promise.allSettled(slice.map(async task=>{
-                    const blob=await prepareUploadBlob237(task,quality);
-                    return {task,blob,image:mode==='relay'?await blobBase64237(blob):null};
-                }));
-                settled.forEach(r=>{if(r.status==='fulfilled')prepared.push(r.value);});
+            const relay=mode==='relay'?createRelayQueue2414(relaySecret,
+                (part,res)=>part.forEach((q,i)=>{
+                    const r=res.results[i];
+                    if(r&&r.ok&&validUrlRe.test(r.url||''))remember(q,r.url);
+                    else settle(q);
+                }),
+                part=>part.forEach(settle),null):null;
+            let next=0;
+            async function worker(){
+                while(next<reserved.length){
+                    const q=reserved[next++];
+                    if(!current()){settle(q);continue;}
+                    try{
+                        const blob=await prepareUploadBlob237(q,quality);
+                        if(!current()){settle(q);continue;}
+                        if(relay){
+                            q.image=await blobBase64237(blob);
+                            if(current())relay.add(q);else settle(q);
+                        }else{
+                            const res=await uploadPhoto237(blob,mode,key,()=>{});
+                            if(res?.url)remember(q,res.url);else settle(q);
+                        }
+                    }catch(e){settle(q);}
+                }
             }
-            if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244||!prepared.length)return;
-            if(mode==='relay'){
-                const chunks=[];let chunk=[],chunkBytes=0;
-                for(const q of prepared){
-                    if(chunk.length&&(chunk.length>=4||chunkBytes+q.image.length>900000)){chunks.push(chunk);chunk=[];chunkBytes=0;}
-                    chunk.push(q);chunkBytes+=q.image.length;
-                }
-                if(chunk.length)chunks.push(chunk);
-                let nextChunk=0;
-                async function bgRelayWorker(){
-                    while(nextChunk<chunks.length){
-                        if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
-                        const part=chunks[nextChunk++];
-                        const p=(async()=>{
-                            try{
-                                const res=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));
-                                if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
-                                if(Array.isArray(res.results)&&res.results.length===part.length){
-                                    part.forEach((q,idx)=>{
-                                        const r=res.results[idx];
-                                        if(r&&r.ok&&validUrlRe.test(r.url||'')){
-                                            uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});
-                                        }
-                                    });
-                                }
-                            }catch(e){}
-                        })();
-                        part.forEach(q=>preuploadInFlight2413.set(inflightKey2413(myWs,myEpoch,q.task),p));
-                        try{await p;}finally{part.forEach(q=>preuploadInFlight2413.delete(inflightKey2413(myWs,myEpoch,q.task)));}
-                        refreshLiveState2462();
-                    }
-                }
-                await Promise.all(Array.from({length:Math.min(2,chunks.length)},()=>bgRelayWorker()));
-            }else{
-                let nextIdx=0;
-                async function bgDirectWorker(){
-                    while(nextIdx<prepared.length){
-                        if(myEpoch!==sessionEpoch||myWs!==activeWorkspace244)return;
-                        const q=prepared[nextIdx++], ik=inflightKey2413(myWs,myEpoch,q.task);
-                        const p=(async()=>{
-                            try{
-                                const res=await uploadPhoto237(q.blob,mode,key,()=>{});
-                                if(myEpoch===sessionEpoch&&myWs===activeWorkspace244&&res?.url){
-                                    uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:res.url});
-                                }
-                            }catch(e){}
-                        })();
-                        preuploadInFlight2413.set(ik,p);
-                        try{await p;}finally{preuploadInFlight2413.delete(ik);}
-                        refreshLiveState2462();
-                    }
-                }
-                await Promise.all(Array.from({length:Math.min(3,prepared.length)},()=>bgDirectWorker()));
-            }
+            await Promise.all(Array.from({length:Math.min(mode==='relay'?2:3,reserved.length)},()=>worker()));
+            if(relay)await relay.finish();
         }finally{
-            autoPreuploadActiveCount2413=Math.max(0,autoPreuploadActiveCount2413-tasks.length);
-            refreshLiveState2462();
+            reserved.forEach(settle);
+            autoPreuploadActiveCount2413=Math.max(0,autoPreuploadActiveCount2413-reserved.length);
+            autoPreuploadRunning2414=false;
+            if(current())refreshLiveState2462();
+            if(autoPreuploadQueued2414){
+                autoPreuploadQueued2414=false;
+                scheduleAutoPreupload2413(100);
+            }
         }
     }
     async function syncPipeline233(btn,preuploadOnly,selectedEntries){
@@ -1598,7 +1661,17 @@
                     setQuickStatus2413(`⏳ 圖片就緒 ${done}/${tasks.length} 張（新傳 ${uploaded}｜預傳沿用 ${reused}）`+(attemptsNotice?'｜'+attemptsNotice:''));
                 }
             }
-            const relayQueue=[];
+            const relayQueue=mode==='relay'?createRelayQueue2414(relaySecret,
+                (part,response)=>part.forEach((q,i)=>{
+                    const r=response.results[i];
+                    if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
+                        uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
+                        results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
+                        if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
+                    }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
+                }),
+                (part,e)=>{failed+=part.length;errors.push('GAS 代傳商品 '+part.map(q=>q.label).join('、')+'：'+safeUploadMessage237(e.message));},
+                (done,total)=>{attemptsNotice='GAS 平行代傳中（已完成 '+done+'/'+total+' 批）';progress();}):null;
             async function worker(){
                 while(next<tasks.length){
                     const index=next++,task=tasks[index],label='商品 '+task.entries.map(e=>e.productCode).join('、');
@@ -1621,8 +1694,8 @@
                             if(stopError)throw stopError;
                             bytes+=blob.size;
                             if(mode==='relay'){
-                                relayQueue.push({index,task,label,image:await blobBase64237(blob)});
-                                attemptsNotice='已準備 '+relayQueue.length+' 張待代傳圖片';progress();continue;
+                                relayQueue.add({index,task,label,image:await blobBase64237(blob)});
+                                attemptsNotice='圖片邊壓縮邊代傳中';progress();continue;
                             }
                             const result=await uploadPhoto237(blob,mode,key,msg=>{attemptsNotice=label+'：'+msg;progress();});
                             url=result.url;uploadedPhotoCache.set(task.key,{fingerprint:task.fingerprint,url});uploaded++;
@@ -1634,37 +1707,8 @@
             }
             // 同時最多四個離屏畫布壓縮任務；保持成功結果快取。
             await Promise.all(Array.from({length:Math.min(4,tasks.length)},()=>worker()));
-            if(mode==='relay'&&relayQueue.length){
-                relayQueue.sort((a,b)=>a.index-b.index);
-                // v24.13：每批最多 4 張（對齊 GAS UrlFetchApp.fetchAll 平行度）、Base64 約 900 KB，雙批平行代傳。
-                const chunks=[];let chunk=[],chunkBytes=0;
-                for(const q of relayQueue){if(chunk.length&&(chunk.length>=4||chunkBytes+q.image.length>900000)){chunks.push(chunk);chunk=[];chunkBytes=0;}chunk.push(q);chunkBytes+=q.image.length;}if(chunk.length)chunks.push(chunk);
-                let stopRelay=null,nextChunk=0,doneChunks=0;
-                async function relayWorker(){
-                    while(nextChunk<chunks.length){
-                        const ci=nextChunk++,part=chunks[ci];
-                        attemptsNotice='GAS 平行代傳中（已完成 '+doneChunks+'/'+chunks.length+' 批｜本批 '+part.length+' 張）…';progress();
-                        try{
-                            if(stopRelay)throw stopRelay;
-                            let response;
-                            for(let attempt=0;attempt<2;attempt++){
-                                try{response=await relayCall238('imageRelayV238',relaySecret,part.map(x=>x.image));break;}
-                                catch(e){if(attempt||e.kind!=='network')throw e;attemptsNotice='GAS 第 '+(ci+1)+' 批傳輸中斷，正在重試一次…';progress();await sleep237(900);}
-                            }
-                            if(!Array.isArray(response.results)||response.results.length!==part.length)throw Error('GAS 回傳圖片數量不符，請先核對上傳結果');
-                            part.forEach((q,i)=>{
-                                const r=response.results[i];
-                                if(r&&r.ok&&/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s]+$/i.test(r.url||'')){
-                                    uploadedPhotoCache.set(q.task.key,{fingerprint:q.task.fingerprint,url:r.url});uploaded++;
-                                    results[q.index]=q.task.entries.map(e=>({...e,imgUrl:r.url}));
-                                    if(r.provider==='cloudinary'||r.provider==='imgbb')providerCounts[r.provider]++;
-                                }else{failed++;errors.push(q.label+'：'+safeUploadMessage237(r?.message||'GAS 未確認圖片上傳成功'));}
-                            });
-                        }catch(e){failed+=part.length;errors.push('GAS 代傳第 '+(ci+1)+' 批：'+safeUploadMessage237(e.message));if(['network','auth','config','rate'].includes(e.kind))stopRelay=e;}
-                        doneChunks++;progress();
-                    }
-                }
-                await Promise.all(Array.from({length:Math.min(2,chunks.length)},()=>relayWorker()));
+            if(relayQueue){
+                await relayQueue.finish();
                 attemptsNotice='圖床結果：Cloudinary '+providerCounts.cloudinary+' 張｜ImgBB '+providerCounts.imgbb+' 張';progress();
             }
 

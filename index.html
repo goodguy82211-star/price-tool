@@ -189,6 +189,7 @@
     <p id="live-share-status" role="status" style="font-size:13px;line-height:1.6;white-space:pre-line;"></p>
     <textarea id="live-share-text" aria-label="LINE 推播文案" readonly style="width:100%;box-sizing:border-box;height:150px;border:1px solid #c6d4e1;border-radius:10px;padding:10px;font:inherit;font-size:14px;"></textarea>
     <button id="live-share-combined" class="btn btn-success" type="button" style="width:100%;margin-top:8px;" onclick="sendLiveShare25113('combined')">📲 分享圖片＋文案（先圖片）</button>
+    <button id="live-copy-only-25114" class="btn btn-warning" type="button" style="width:100%;margin-top:8px;background:#d69e2e;" onclick="copyLiveTextOnly25114()">📋 單純複製文案</button>
     <p id="live-ordered-status-248" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#285e61;margin:8px 0 0;"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button id="live-ordered-reset-248" type="button" class="btn btn-secondary" style="font-size:12px;padding:8px;margin-top:6px;" hidden onclick="resetOrderedShare248()">重新分享圖片</button>
@@ -1973,6 +1974,19 @@
             liveShareSending25113=false;updateOrderedShare248(errorMessage);
         }
         if(completed&&!isImages)openOrderedConfirm248();
+    }
+    async function copyLiveTextOnly25114(){
+        if(!liveSharePackage25113 || !liveSharePackage25113.text){showToast('目前沒有可複製的文案');return;}
+        const field=document.getElementById('live-share-text');
+        const value=liveSharePackage25113.text;
+        try{
+            if(!navigator.clipboard || !navigator.clipboard.writeText)throw new Error('clipboard-unavailable');
+            await navigator.clipboard.writeText(value);
+            showToast('✅ 文案已複製，可直接貼上！');
+        }catch(e){
+            field.focus();field.select();field.setSelectionRange(0,field.value.length);
+            showToast('無法自動複製，請長按選取文案後手動複製');
+        }
     }
     function sendLiveShare25113(mode){
         if(mode==='combined'||mode==='orderedRetryText')return shareOrdered248(mode==='orderedRetryText');

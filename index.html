@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.15">
+<html lang="zh-TW" data-tool-version="24.14">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.15 圖片邊壓縮邊上傳｜無框奶油Q版標籤預覽)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.14 圖片邊壓縮邊上傳｜無框奶油Q版標籤預覽)</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -262,7 +262,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.15)
+        ⚡ 連線標價與推播工具 (v24.14)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -307,13 +307,11 @@
             <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！&#10;趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
             <label for="line-copy-mode" style="display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#4a5568;">文案連結方式</label>
             <select id="line-copy-mode" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid #c6d4e1;border-radius:8px;background:white;color:#132c4d;font:inherit;">
-              <option value="plain" selected>🐾 純文字（無網址・複製指令）</option>
-              <option value="oa">💬 直達官方 LINE（預填指令）</option>
-              <option value="short">🐾 極簡狗掌（自動短網址）</option>
+              <option value="short" selected>🐾 極簡狗掌（自動短網址）</option>
               <option value="quick">🎀 精簡選款（每項商品一條連結）</option>
               <option value="legacy">原版款式直連（每款各自連結）</option>
             </select>
-            <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">純文字模式請客人複製指令到官方 LINE，前言與品名請勿放網址。直達模式須先送出預填指令。請先同步商品再分享。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
+            <p style="font-size:12px;color:#856b3e;line-height:1.5;margin:0 0 10px;">請先同步商品至 Google 後台，再分享文案。極簡狗掌會沿用圖片代傳驗證碼自動取得短網址；失敗時保留原官網網址。LINE 可能仍顯示網址預覽。</p>
             <p id="short-copy-status" role="status" style="font-size:12px;color:#4a5568;white-space:pre-line;margin:4px 0 10px;"></p>
             <button id="generate-line-copy-btn" class="btn btn-warning" style="width: 100%; background: #d69e2e;" onclick="generateLineCopy()">📋 產生並複製 LINE 推播文案</button>
             <button id="live-reopen-2462" type="button" disabled class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="reopenLiveBatch2462()">📂 開啟待發布批次（0）</button>
@@ -763,23 +761,9 @@
         });
         return (greeting?greeting+'\n\n':'')+blocks.join('\n\n');
     }
-    const QUICK_ORDER_SITE = 'https://goodguy82211-star.github.io/my-website/q.html';
+    const QUICK_ORDER_SITE = 'https://goodguy82211-star.github.io/my-website/';
     const QUICK_ORDER_OA = '@798igrjf';
     function buildLineCopy(oaId,greeting,entries,mode='quick'){
-        if(mode==='plain'||mode==='oa'){
-            const plain=mode==='plain';
-            const blocks=entries.map(({b,code})=>{
-                const specs=normalizedSpecs(b.colors);
-                const command=specs.length?'查看 '+code+' 款式':code+' +1';
-                const title=String(b.title||'').trim();
-                const name=(!title||title===code||title===workspaceLabels244[activeWorkspace244]+'商品 '+code)?workspaceLabels244[activeWorkspace244]+'商品':title;
-                const heading=name+' ♡ NT$'+Number(b.twd).toLocaleString('en-US')+'／件';
-                return plain?[heading,command].join('\n'):[heading+' ｜ '+code,'🐾 '+(specs.length?'送出後選款':'送出下單')+' '+makeOrderUrl(oaId,command)].join('\n');
-            });
-            const text=[greeting,plain?'🐾 複製商品下方指令，傳到官方 LINE':'',blocks.join('\n\n')].filter(Boolean).join('\n');
-            if(plain&&/(?:[a-z]+:\/\/|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}\b)/i.test(text))throw Error('純文字模式偵測到網址，請移除前言或品名中的網址，或改選連結模式。');
-            return text;
-        }
         if(mode==='legacy')return buildLegacyLineCopy(oaId,greeting,entries);
         if(oaId.toLowerCase()!==QUICK_ORDER_OA.toLowerCase())throw new Error('快速選款頁使用小魔丸官方 LINE '+QUICK_ORDER_OA+'。請核對系統設定，或改選原版款式直連。');
         const blocks=entries.map(({b,code})=>{
@@ -894,7 +878,7 @@
         const saved=workspace244[next];
         imageFiles=saved?.imageFiles||[];currentImgIndex=saved?.currentImgIndex??-1;uploadedPhotoCache=saved?.uploadedPhotoCache||new Map();batchSerial=saved?.batchSerial||0;
         batchEditingGroup=null;pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;isDrawingBox=false;isClick=true;lastTapTime=0;currentMode='click';
-        const defaults={'promo-text':localStorage.getItem('promoText:'+next)||'','line-copy-mode':'plain','size-slider':'25','upload-quality':'fast','upload-transport':'relay'};
+        const defaults={'promo-text':localStorage.getItem('promoText:'+next)||'','line-copy-mode':'short','size-slider':'25','upload-quality':'fast','upload-transport':'relay'};
         workspaceFields244().forEach(id=>{const el=document.getElementById(id);if(el){const value=saved?.fields[id]??defaults[id];if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value))el.value=value;else el.selectedIndex=0;}});
         workspaceReports244().forEach(id=>{document.getElementById(id).textContent=saved?.reports[id]??(id==='sync-report'?'尚未同步':'');});
         document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===next);
@@ -1825,7 +1809,7 @@
         }catch(e){return alert(e.message);}
         let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value;
         if(!oaId){toggleSettings();return alert('請先設定 LINE 官方帳號 ID');}if(!oaId.startsWith('@'))oaId='@'+oaId;
-        try{if(mode!=='legacy')buildLineCopy(oaId,document.getElementById('promo-text').value.trim(),entries,mode);}catch(e){return alert(e.message);}
+        try{if(mode!=='legacy')buildLineCopy(oaId,'',entries,'quick');}catch(e){return alert(e.message);}
         btn.disabled=true;
         // v24.13：同步按下瞬間即並行抓取短網址（GAS 端走 UserLock 不擋寫入），縮短彈窗等待至 0 秒。
         const prewarmShortPromise=mode==='short'?resolveShortLinks242(entries,relayInput238.value.trim(),t=>{const el=document.getElementById('short-copy-status');if(el)el.textContent=t;}).catch(()=>null):Promise.resolve(null);

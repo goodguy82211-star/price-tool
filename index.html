@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.15">
+<html lang="zh-TW" data-tool-version="24.16">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.15 親飛限定 QR 商品牆＋日幣快選｜保留 v24.14)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.16 多圖不同價＋親飛商品牆上下架管理｜保留 v24.15)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
@@ -79,6 +79,24 @@
         #batch-price-modal [hidden], #live-share-modal [hidden], #live-ordered-confirm-248 [hidden], #qinfei-qr-panel-2415[hidden], #qinfei-wall-sync-btn-2415[hidden], #modal-jpy-presets-2415[hidden], #batch-jpy-presets-2415[hidden] { display:none !important; }
         .jpy-preset-chip-2415 { border:1px solid #e6b8c4; background:#fff6f8; color:#8f4358; border-radius:8px; padding:6px 9px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
         .jpy-preset-chip-2415:active { background:#a65e70; color:#fff; border-color:#a65e70; }
+        .batch-diff-price-group { margin:8px 0 6px; padding:8px; background:#fff9fa; border:1px solid #ecc6cf; border-radius:9px; }
+        .batch-diff-price-row { display:flex; align-items:center; gap:8px; }
+        .batch-row-jpy { flex:1; min-width:0; padding:8px 10px; border:1.5px solid #cbd5e0; border-radius:8px; font:inherit; font-size:16px; font-weight:bold; box-sizing:border-box; }
+        .batch-row-twd { font-size:13px; font-weight:800; color:#8f4358; white-space:nowrap; min-width:74px; text-align:right; }
+        .batch-row-jpy-presets { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+        .batch-row-jpy-presets[hidden] { display:none !important; }
+        .qwm-tabs-2416 { display:flex; gap:6px; margin-bottom:10px; }
+        .qwm-tab-2416 { flex:1; border:1.5px solid #ecc6cf; background:#fff; color:#6b5960; border-radius:10px; padding:8px 6px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+        .qwm-tab-2416.active { background:#a65e70; border-color:#a65e70; color:#fff; }
+        .qwm-list-2416 { max-height:46vh; overflow-y:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fafafa; padding:6px; }
+        .qwm-item-2416 { display:grid; grid-template-columns:auto 54px minmax(0,1fr); gap:10px; align-items:center; padding:8px; background:#fff; border:1.5px solid #edf2f7; border-radius:11px; margin-bottom:7px; cursor:pointer; }
+        .qwm-item-2416.is-checked { border-color:#a65e70; background:#fff8fa; }
+        .qwm-item-2416 img { width:54px; height:54px; object-fit:cover; border-radius:8px; background:#fff5f3; }
+        .qwm-item-2416 input[type=checkbox] { width:20px; height:20px; accent-color:#a65e70; margin:0; }
+        .qwm-badge-2416 { display:inline-block; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; }
+        .qwm-badge-2416.pub { background:#e6f6ee; color:#1f6f4a; }
+        .qwm-badge-2416.hid { background:#edf2f7; color:#64748b; }
+        .qwm-badge-2416.sold { background:#fee2e2; color:#b91c1c; margin-left:4px; }
         .batch-summary { margin:12px 0; padding:10px; border-radius:9px; background:#e6fffa; color:#285e61; font-size:14px; line-height:1.5; }
         .batch-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
         .batch-row-actions button { border:1px solid #c6d4e1; background:white; color:#132c4d; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:bold; }
@@ -146,14 +164,15 @@
   <div class="modal-content" style="width:540px; box-sizing:border-box;">
     <span class="close-modal-btn" onclick="closeBatchPrice()">×</span>
     <h3 id="batch-heading" style="margin:0 0 12px;">⚡ 多張照片・一次標價</h3>
-    <div class="batch-intro">三種模式皆可選 1～10 張，單張照片也可複選多款。只輸入一次日幣；共用商品只同步一筆，不同商品各自建檔。</div>
+    <div class="batch-intro">四種模式皆可選 1～10 張，單張照片也可複選多款。同價模式只輸一次日幣；不同價格模式可逐張輸入各自日幣與名稱，各自獨立建檔。</div>
     <div class="batch-mode-grid">
       <label><input type="radio" name="batch-mode" value="variants" checked onchange="refreshBatchPreview()"> 同商品・不同款式（單張多款／多張皆可）</label>
       <label><input type="radio" name="batch-mode" value="same" onchange="refreshBatchPreview()"> 同商品・多張照片（正面／背面等）</label>
       <label><input type="radio" name="batch-mode" value="separate" onchange="refreshBatchPreview()"> 不同商品・相同價格（各自代碼）</label>
+      <label><input type="radio" name="batch-mode" value="separateDiff" onchange="refreshBatchPreview()"> 不同商品・不同價格（每張各自日幣與代碼）</label>
     </div>
     <div class="batch-fields">
-      <label>日幣價格 *<input id="batch-jpy" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
+      <label id="batch-jpy-label">日幣價格 *<input id="batch-jpy" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="12" placeholder="留白自動產生日期代碼" oninput="refreshBatchPreview()"></label>
       <div id="batch-jpy-presets-2415" hidden style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;"></div>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
@@ -289,9 +308,40 @@
   </div>
 </div>
 
+<!-- v24.16：親飛商品牆管理清單（多選批量上架／下架） -->
+<div id="qinfei-wall-mgr-modal-2416" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qwm-title-2416" style="z-index:10006;">
+  <div class="modal-content" style="width:520px;max-width:calc(100% - 24px);box-sizing:border-box;">
+    <span class="close-modal-btn" onclick="closeQinfeiWallMgr2416()">×</span>
+    <h3 id="qwm-title-2416" style="margin:0 26px 8px 0;color:#8f4358;">📋 親飛商品牆管理清單</h3>
+    <p style="font-size:12px;color:#6b5960;margin:0 0 10px;line-height:1.5;">可多選商品批量「上架」或「下架」（僅控制親飛即時商品牆顯示，不刪除商品列表資料與歷史訂單；變更後 5 秒內買家畫面自動同步）。</p>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <input id="qwm-search-2416" type="search" placeholder="🔍 搜尋商品名稱或代碼…" oninput="renderQinfeiWallMgrList2416_()" style="flex:1;min-width:0;padding:9px 12px;border:1.5px solid #cbd5e0;border-radius:10px;font:inherit;font-size:14px;">
+      <button id="qwm-reload-2416" type="button" class="btn btn-secondary" style="flex:0 0 auto;min-width:auto;padding:9px 12px;font-size:13px;" onclick="loadQinfeiWallMgr2416_()">🔄 重整</button>
+    </div>
+    <div class="qwm-tabs-2416">
+      <button type="button" class="qwm-tab-2416 active" data-qwm-filter="all" onclick="setQinfeiWallFilter2416('all')">全部 (<span id="qwm-cnt-all-2416">0</span>)</button>
+      <button type="button" class="qwm-tab-2416" data-qwm-filter="published" onclick="setQinfeiWallFilter2416('published')">🟢 上架中 (<span id="qwm-cnt-pub-2416">0</span>)</button>
+      <button type="button" class="qwm-tab-2416" data-qwm-filter="hidden" onclick="setQinfeiWallFilter2416('hidden')">⚪ 已下架 (<span id="qwm-cnt-hid-2416">0</span>)</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;">
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="quick-choice" style="min-height:30px;padding:4px 10px;font-size:12px;" onclick="selectAllQinfeiWall2416(true)">☑️ 全選目前顯示</button>
+        <button type="button" class="quick-choice" style="min-height:30px;padding:4px 10px;font-size:12px;" onclick="selectAllQinfeiWall2416(false)">⬜ 取消全選</button>
+      </div>
+      <strong id="qwm-selected-count-2416" style="color:#8f4358;">已勾選 0 件</strong>
+    </div>
+    <div id="qwm-status-2416" role="status" style="font-size:13px;color:#4a5568;margin-bottom:8px;text-align:center;"></div>
+    <div id="qwm-list-2416" class="qwm-list-2416"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button id="qwm-publish-btn-2416" type="button" class="btn btn-success" style="background:#16865b;" disabled onclick="submitQinfeiWallBatch2416(true)">🟢 批量上架 (0)</button>
+      <button id="qwm-unpublish-btn-2416" type="button" class="btn btn-danger" style="background:#c53030;" disabled onclick="submitQinfeiWallBatch2416(false)">🔴 批量下架 (0)</button>
+    </div>
+  </div>
+</div>
+
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.15)
+        ⚡ 連線標價與推播工具 (v24.16)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -308,6 +358,7 @@
             <button type="button" class="btn" style="flex:1;min-width:140px;background:#a65e70;padding:10px 12px;font-size:13px;" onclick="openQinfeiQrModal2415()">📱 顯示／下載直播 QR 立牌</button>
             <button type="button" class="btn btn-secondary" style="flex:0 0 auto;min-width:auto;padding:10px 12px;font-size:13px;" onclick="copyQinfeiWallUrl2415()">🔗 複製網址</button>
             <a class="btn btn-primary" href="https://goodguy82211-star.github.io/my-website/?wall=qinfei" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto;min-width:auto;padding:10px 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;">👀 預覽商品牆</a>
+            <button type="button" class="btn" style="flex:1;min-width:140px;background:#2f855a;padding:10px 12px;font-size:13px;" onclick="openQinfeiWallMgr2416()">📋 商品牆管理清單</button>
         </div>
     </div>
     <div class="controls">
@@ -529,7 +580,7 @@
         mountShortcutPanel('variant',document.getElementById('quick-colors'),()=>[document.getElementById('modal-colors')],{single:true});
         mountShortcutPanel('name',document.getElementById('modal-title-shortcuts'),()=>[document.getElementById('modal-title')],{label:'商品名稱・快速組合'});
         ['modal-title','batch-title'].forEach(id=>document.getElementById(id).addEventListener('input',paintShortcutPanels));
-        mountShortcutPanel('name',document.getElementById('batch-title-shortcuts'),()=>batchMode()==='separate'?selectedBatchRows().map(r=>r.querySelector('.batch-name')):[document.getElementById('batch-title')],{label:()=>batchMode()==='separate'?'商品名稱・套用至勾選照片':'商品名稱・快速組合（共用商品）'});
+        mountShortcutPanel('name',document.getElementById('batch-title-shortcuts'),()=>isBatchIndependent2416_()?selectedBatchRows().map(r=>r.querySelector('.batch-name')):[document.getElementById('batch-title')],{label:()=>isBatchIndependent2416_()?'商品名稱・套用至勾選照片':'商品名稱・快速組合（共用商品）'});
         refreshCodes(false);
         let savedLineId = localStorage.getItem("lineOaId");
         if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
@@ -699,6 +750,33 @@
         wrap.append(label);mountShortcutPanel(kind,wrap,()=>[field]);wrap.append(field);field.addEventListener('input',paintShortcutPanels);return wrap;
     }
     function batchMode() { return document.querySelector('input[name="batch-mode"]:checked').value; }
+    function isBatchIndependent2416_(mode=batchMode()) { return mode==='separate' || mode==='separateDiff'; }
+    function makeBatchDiffPrice2416_(index) {
+        const wrap=document.createElement('div');wrap.className='batch-diff-price-group';wrap.hidden=true;
+        const lbl=document.createElement('div');lbl.className='batch-choice-label';lbl.style.marginTop='0';lbl.textContent='💰 此照片日幣價格 *';
+        const row=document.createElement('div');row.className='batch-diff-price-row';
+        const input=document.createElement('input');input.type='number';input.inputMode='numeric';input.min='1';input.step='1';
+        input.className='batch-row-jpy';input.placeholder='例如 1980';input.setAttribute('aria-label','照片 '+(index+1)+' 日幣價格');
+        const twdEl=document.createElement('span');twdEl.className='batch-row-twd';twdEl.textContent='NT$ —';
+        const syncRowTwd=()=>{
+            const v=Number(input.value);
+            twdEl.textContent=(Number.isSafeInteger(v)&&v>0)?('→ NT$ '+calculateTWD(v)):'NT$ —';
+            refreshBatchPreview();
+        };
+        input.addEventListener('input',syncRowTwd);
+        row.append(input,twdEl);
+        const presets=document.createElement('div');presets.className='batch-row-jpy-presets';
+        presets.hidden=!(typeof isQinfeiWorkspace2415_==='function' && isQinfeiWorkspace2415_());
+        const presetList=(typeof QINFEI_JPY_PRESETS_2415!=='undefined')?QINFEI_JPY_PRESETS_2415:[1100,1650,1980,2200,2750,3300,3850,4400];
+        presetList.forEach(jpy=>{
+            const b=document.createElement('button');b.type='button';b.className='jpy-preset-chip-2415';
+            b.textContent='¥'+jpy.toLocaleString('en-US');
+            b.onclick=()=>{input.value=String(jpy);syncRowTwd();};
+            presets.append(b);
+        });
+        wrap.append(lbl,row,presets);
+        return wrap;
+    }
     function openBatchPrice(groupId=null) {
         if(batchBusy || loadingPhotos || exportingPhotos) return showToast('請先完成目前的圖片處理');
         if(!imageFiles.length) return alert('請先上傳照片！');
@@ -720,32 +798,58 @@
             const check=document.createElement('input');check.type='checkbox';check.checked=true;check.disabled=!!groupId;check.setAttribute('aria-label','選取照片 '+(index+1));check.onchange=refreshBatchPreview;
             const img=document.createElement('img');img.src=im.fileDataUrl;img.alt='照片 '+(index+1);
             const body=document.createElement('div');const name=document.createElement('b');name.textContent='照片 '+(index+1);body.append(name);
-            body.append(makeBatchChoices('variant',index,im.badges.find(b=>b.groupId===groupId)?.variant||''),makeBatchChoices('name',index));
+            body.append(makeBatchDiffPrice2416_(index),makeBatchChoices('variant',index,im.badges.find(b=>b.groupId===groupId)?.variant||''),makeBatchChoices('name',index));
             row.append(check,img,body);list.append(row);
         });
         if (typeof syncQinfeiOnlyUi2415_ === 'function') syncQinfeiOnlyUi2415_();
         document.getElementById('batch-price-modal').style.display='flex';refreshBatchPreview();
-        setTimeout(()=>{const el=document.getElementById('batch-jpy');if(el&&!el.value)el.focus();},100);
+        setTimeout(()=>{const el=document.getElementById('batch-jpy');if(el&&!el.closest('[hidden]')&&!el.value)el.focus();},100);
     }
     function closeBatchPrice(){document.getElementById('batch-price-modal').style.display='none';batchEditingGroup=null;}
     function selectedBatchRows(){return [...document.querySelectorAll('#batch-photo-list .batch-photo-row')].filter(r=>r.querySelector('input[type=checkbox]').checked);}
     function selectBatchPhotos(on){if(batchEditingGroup)return;document.querySelectorAll('#batch-photo-list input[type=checkbox]').forEach(el=>el.checked=on);refreshBatchPreview();}
     function fillGenderVariants(){const rows=selectedBatchRows();if(rows.length!==2)return alert('請先勾選兩張照片，再一鍵填入男生／女生。');rows.forEach((r,i)=>{const field=r.querySelector('.batch-variant');field.value=i?'女':'男';field.dispatchEvent(new Event('input'));});}
     function refreshBatchPreview(){
-        const mode=batchMode(), n=selectedBatchRows().length, jpy=Number(document.getElementById('batch-jpy').value);
+        const mode=batchMode(), isIndep=isBatchIndependent2416_(mode), isDiff=mode==='separateDiff';
+        const rows=selectedBatchRows(), n=rows.length, jpy=Number(document.getElementById('batch-jpy').value);
         document.querySelectorAll('.batch-variant-group').forEach(el=>el.hidden=mode==='same');
-        document.querySelectorAll('.batch-name-group').forEach(el=>el.hidden=mode!=='separate');
+        document.querySelectorAll('.batch-name-group').forEach(el=>el.hidden=!isIndep);
+        document.querySelectorAll('.batch-diff-price-group').forEach(el=>el.hidden=!isDiff);
+        const isQf=(typeof isQinfeiWorkspace2415_==='function' && isQinfeiWorkspace2415_());
+        document.querySelectorAll('.batch-row-jpy-presets').forEach(el=>el.hidden=!isQf);
         document.getElementById('batch-gender-btn').hidden=mode!=='variants';
-        document.getElementById('batch-code-label').hidden=mode==='separate';
-        document.getElementById('batch-title-label').hidden=mode==='separate';
+        document.getElementById('batch-jpy-label').hidden=isDiff;
+        const topPresets=document.getElementById('batch-jpy-presets-2415');
+        if(topPresets)topPresets.hidden=(!isQf || isDiff);
+        document.getElementById('batch-code-label').hidden=isIndep;
+        document.getElementById('batch-title-label').hidden=isIndep;
         paintShortcutPanels();
-        document.getElementById('batch-summary').textContent=`已選 ${n} 張｜${jpy>0?'每件 NT$ '+calculateTWD(jpy):'請輸入日幣'}｜後台預計 ${mode==='separate'?n:(n?1:0)} 筆商品。`;
+        if(isDiff){
+            const filled=rows.filter(r=>{const v=Number(r.querySelector('.batch-row-jpy')?.value);return Number.isSafeInteger(v)&&v>0;}).length;
+            document.getElementById('batch-summary').textContent=`已選 ${n} 張｜已填日幣 ${filled} / ${n} 張｜後台預計 ${n} 筆獨立商品（各自價格與代碼）。`;
+        }else{
+            document.getElementById('batch-summary').textContent=`已選 ${n} 張｜${jpy>0?'每件 NT$ '+calculateTWD(jpy):'請輸入日幣'}｜後台預計 ${isIndep?n:(n?1:0)} 筆商品。`;
+        }
     }
     function applyBatchPrice(){
-        const mode=batchMode(), rows=selectedBatchRows(), jpy=Number(document.getElementById('batch-jpy').value);
+        const mode=batchMode(), isIndep=isBatchIndependent2416_(mode), isDiff=mode==='separateDiff';
+        const rows=selectedBatchRows(), sharedJpy=Number(document.getElementById('batch-jpy').value);
         if(rows.length<1||rows.length>MAX_PHOTOS)return alert(`請選擇 1～${MAX_PHOTOS} 張照片。`);
-        if(!Number.isSafeInteger(jpy)||jpy<=0)return alert('請輸入有效的整數日幣金額');
-        const chosen=rows.map(r=>{const title=mode==='separate'?r.querySelector('.batch-name').value.trim():'';let variant=mode!=='same'?normalizedSpecs(r.querySelector('.batch-variant').value).join(','):'';if(mode==='separate'&&!variant&&title&&Array.from(title).length<=40&&!/[,，、\r\n]/.test(title))variant=title;return {index:Number(r.dataset.index),variant,title};});
+        if(!isDiff && (!Number.isSafeInteger(sharedJpy)||sharedJpy<=0))return alert('請輸入有效的整數日幣金額');
+        const chosen=[];
+        for(const r of rows){
+            const idx=Number(r.dataset.index);
+            const rowJpy=isDiff?Number(r.querySelector('.batch-row-jpy')?.value):sharedJpy;
+            if(isDiff && (!Number.isSafeInteger(rowJpy)||rowJpy<=0)){
+                alert('照片 '+(idx+1)+' 請輸入有效的整數日幣金額');
+                r.querySelector('.batch-row-jpy')?.focus();
+                return;
+            }
+            const title=isIndep?r.querySelector('.batch-name').value.trim():'';
+            let variant=mode!=='same'?normalizedSpecs(r.querySelector('.batch-variant').value).join(','):'';
+            if(isIndep&&!variant&&title&&Array.from(title).length<=40&&!/[,，、\r\n]/.test(title))variant=title;
+            chosen.push({index:idx,jpy:rowJpy,variant,title});
+        }
         if(chosen.some(x=>!validSpecs(x.variant)))return alert('每個商品最多 30 種款式，每種最多 40 字，不可換行。');
         if(mode==='variants'&&chosen.some(x=>!x.variant))return alert('每張選取的照片至少選一種款式。');
         const specs=[...new Set(chosen.flatMap(x=>normalizedSpecs(x.variant)))];
@@ -756,25 +860,25 @@
         const title=document.getElementById('batch-title').value.trim();
         const occupied=occupiedCodes(oldGroup), day=taiwanDateCode234();
         let sharedCode=document.getElementById('batch-code').value.trim().toUpperCase();
-        if(mode!=='separate'&&sharedCode){
+        if(!isIndep&&sharedCode){
             if(!validOrderCode(sharedCode))return alert('商品代碼須為 YYYYMMDDAXXX（例如 20261203A001），或原有英文字母加數字格式（例如 A001）。');
             if(otherWorkspaceUsesCode244(sharedCode))return alert("此代碼已在另一分頁使用，請改用其他代碼。");
             if(imageFiles.some(im=>im.badges.some(b=>b.code.toUpperCase()===sharedCode&&(!oldGroup||b.groupId!==oldGroup))))return alert('這個代碼已被其他照片商品使用，請改用新代碼。');
             const previous=oldGroup&&groupMembers(oldGroup)[0]?.b.code;
             if(usedCodes.has(sharedCode)&&sharedCode!==previous&&!confirm('此代碼已存在後台，繼續會更新原商品。確定？'))return;
         }
-        const groupId=mode==='separate'?null:(oldGroup||'group-'+Date.now()+'-'+(++batchSerial));
+        const groupId=isIndep?null:(oldGroup||'group-'+Date.now()+'-'+(++batchSerial));
         try {
-            if(mode!=='separate'&&!sharedCode)sharedCode=nextCodeFrom(occupied,day);
+            if(!isIndep&&!sharedCode)sharedCode=nextCodeFrom(occupied,day);
             // 先算完所有代碼再修改照片，避免半途失敗。
-            const prepared=chosen.map(x=>({...x,code:mode==='separate'?nextCodeFrom(occupied,day):sharedCode}));
+            const prepared=chosen.map(x=>({...x,code:isIndep?nextCodeFrom(occupied,day):sharedCode}));
             prepared.forEach(x=>{
                 const im=imageFiles[x.index], previous=oldGroup?im.badges.find(b=>b.groupId===oldGroup):null;
-                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy,twd:calculateTWD(jpy),colors:mode==='variants'?specs.join(','):mode==='separate'?x.variant:'',title:mode==='separate'?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
+                const badge={x:previous?.x??im.imgElement.width*0.5,y:previous?.y??im.imgElement.height*0.82,cw:previous?.cw||0,ch:previous?.ch||0,code:x.code,jpy:x.jpy,twd:calculateTWD(x.jpy),colors:mode==='variants'?specs.join(','):isIndep?x.variant:'',title:isIndep?x.title:title,variant:x.variant,groupId,groupMode:groupId?mode:null};
                 if(previous)Object.assign(previous,badge);else im.badges.push(badge);
             });
             prepared.forEach(x=>rememberDailyCode234(x.code));
-            closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張，${groupId?1:prepared.length} 筆商品`);scheduleAutoPreupload2413();
+            closeBatchPrice();switchImage(prepared[0].index);showToast(`✅ 已標價 ${prepared.length} 張${isDiff?'（各自不同價格）':''}，${groupId?1:prepared.length} 筆商品`);scheduleAutoPreupload2413();
         }catch(e){alert(e.message);}
     }
     // 每個代碼只輸出一次；只容許明確共用群組使用相同代碼。
@@ -1075,7 +1179,7 @@
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value==='variants';el.disabled=false;});
         document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===activeWorkspace244);currentMode='click';
         document.getElementById('size-slider').value=25;updateColorButtonsFromInput();
-        ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal','qinfei-qr-modal-2415','qinfei-wall-done-modal-2415'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none';});
+        ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal','qinfei-qr-modal-2415','qinfei-wall-done-modal-2415','qinfei-wall-mgr-modal-2416'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none';});
         lastQinfeiWallRecord2415=null;
         document.getElementById('export-image-result').removeAttribute('src');canvas.width=1;canvas.height=1;ctx.clearRect(0,0,1,1);canvas.style.display='none';
         document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();
@@ -2091,7 +2195,7 @@
             if (el) el.hidden = !isQf;
         });
         if (!isQf) {
-            ['qinfei-qr-modal-2415', 'qinfei-wall-done-modal-2415'].forEach(id => {
+            ['qinfei-qr-modal-2415', 'qinfei-wall-done-modal-2415', 'qinfei-wall-mgr-modal-2416'].forEach(id => {
                 const m = document.getElementById(id);
                 if (m) m.style.display = 'none';
             });
@@ -2275,6 +2379,195 @@
         closeQinfeiWallDone2415();
         if (record) openLiveBatch2462(record);
         else reopenLiveBatch2462();
+    }
+
+    // =========================================================================
+    // v24.16：親飛商品牆管理清單（多選批量上架／下架，驗證代傳密碼，5 秒同步買家端）
+    // =========================================================================
+    let qwmItems2416 = [], qwmSelected2416 = new Set(), qwmFilter2416 = 'all', qwmBusy2416 = false;
+
+    function openQinfeiWallMgr2416() {
+        if (!isQinfeiWorkspace2415_()) return;
+        const secret = relayInput238.value.trim();
+        if (!secret) {
+            const det = document.getElementById('test-tools-249');
+            if (det) det.open = true;
+            alert('請先展開下方「🧪 測試使用」，填入並儲存 GAS 圖片代傳驗證碼，即可開啟商品牆上下架管理。');
+            relayInput238.focus();
+            return;
+        }
+        document.getElementById('qinfei-wall-mgr-modal-2416').style.display = 'flex';
+        loadQinfeiWallMgr2416_();
+    }
+    function closeQinfeiWallMgr2416() {
+        if (qwmBusy2416) return;
+        document.getElementById('qinfei-wall-mgr-modal-2416').style.display = 'none';
+    }
+    function setQinfeiWallFilter2416(filter) {
+        qwmFilter2416 = filter;
+        document.querySelectorAll('[data-qwm-filter]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.qwmFilter === filter);
+        });
+        renderQinfeiWallMgrList2416_();
+    }
+    function getQinfeiWallFiltered2416_() {
+        const q = (document.getElementById('qwm-search-2416')?.value || '').trim().toLowerCase();
+        return qwmItems2416.filter(item => {
+            if (qwmFilter2416 === 'published' && !item.wallPublished) return false;
+            if (qwmFilter2416 === 'hidden' && item.wallPublished) return false;
+            if (q && !item.name.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) return false;
+            return true;
+        });
+    }
+    function updateQinfeiWallMgrButtons2416_() {
+        const n = qwmSelected2416.size;
+        document.getElementById('qwm-selected-count-2416').textContent = '已勾選 ' + n + ' 件';
+        const pubBtn = document.getElementById('qwm-publish-btn-2416');
+        const unpubBtn = document.getElementById('qwm-unpublish-btn-2416');
+        pubBtn.textContent = '🟢 批量上架 (' + n + ')';
+        unpubBtn.textContent = '🔴 批量下架 (' + n + ')';
+        pubBtn.disabled = qwmBusy2416 || n === 0;
+        unpubBtn.disabled = qwmBusy2416 || n === 0;
+        document.getElementById('qwm-reload-2416').disabled = qwmBusy2416;
+    }
+    function renderQinfeiWallMgrList2416_() {
+        const pubCount = qwmItems2416.filter(x => x.wallPublished).length;
+        const hidCount = qwmItems2416.length - pubCount;
+        document.getElementById('qwm-cnt-all-2416').textContent = String(qwmItems2416.length);
+        document.getElementById('qwm-cnt-pub-2416').textContent = String(pubCount);
+        document.getElementById('qwm-cnt-hid-2416').textContent = String(hidCount);
+        const listEl = document.getElementById('qwm-list-2416');
+        listEl.replaceChildren();
+        const filtered = getQinfeiWallFiltered2416_();
+        if (!filtered.length) {
+            const empty = document.createElement('p');
+            empty.style.cssText = 'text-align:center;color:#8c7a80;font-size:13px;padding:24px 8px;margin:0;';
+            empty.textContent = qwmItems2416.length ? '沒有符合篩選條件的親飛商品' : '目前後台尚無含「親飛」字眼的商品';
+            listEl.append(empty);
+            updateQinfeiWallMgrButtons2416_();
+            return;
+        }
+        filtered.forEach(item => {
+            const checked = qwmSelected2416.has(item.id);
+            const row = document.createElement('label');
+            row.className = 'qwm-item-2416' + (checked ? ' is-checked' : '');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = checked;
+            cb.disabled = qwmBusy2416;
+            cb.onchange = () => {
+                if (cb.checked) qwmSelected2416.add(item.id);
+                else qwmSelected2416.delete(item.id);
+                row.classList.toggle('is-checked', cb.checked);
+                updateQinfeiWallMgrButtons2416_();
+            };
+            const img = document.createElement('img');
+            img.alt = item.name;
+            img.src = item.img || item.imgBackup || 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect width="64" height="64" fill="%23fff3ef"/%3E%3Ctext x="32" y="37" text-anchor="middle" font-size="18"%3E🌸%3C/text%3E%3C/svg%3E';
+            img.onerror = () => {
+                if (item.imgBackup && img.src !== item.imgBackup) img.src = item.imgBackup;
+                else img.onerror = null;
+            };
+            const info = document.createElement('div');
+            info.style.minWidth = '0';
+            const topLine = document.createElement('div');
+            topLine.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;';
+            const codeEl = document.createElement('span');
+            codeEl.style.cssText = 'font-size:11px;font-weight:800;color:#718096;';
+            codeEl.textContent = 'No. ' + item.id;
+            const badge = document.createElement('span');
+            badge.className = 'qwm-badge-2416 ' + (item.wallPublished ? 'pub' : 'hid');
+            badge.textContent = item.wallPublished ? '🟢 上架中' : '⚪ 已下架';
+            topLine.append(codeEl, badge);
+            if (item.status === 'soldout') {
+                const sold = document.createElement('span');
+                sold.className = 'qwm-badge-2416 sold';
+                sold.textContent = '已售完';
+                topLine.append(sold);
+            }
+            const nameEl = document.createElement('div');
+            nameEl.style.cssText = 'font-size:14px;font-weight:800;color:#132c4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+            nameEl.textContent = item.name;
+            const priceEl = document.createElement('div');
+            priceEl.style.cssText = 'font-size:13px;font-weight:800;color:#a65e70;margin-top:2px;';
+            priceEl.textContent = 'NT$ ' + Number(item.price).toLocaleString('en-US') + (Array.isArray(item.opts) && item.opts.length > 1 ? '｜' + item.opts.length + ' 款' : '');
+            info.append(topLine, nameEl, priceEl);
+            row.append(cb, img, info);
+            listEl.append(row);
+        });
+        updateQinfeiWallMgrButtons2416_();
+    }
+    function selectAllQinfeiWall2416(on) {
+        if (qwmBusy2416) return;
+        const filtered = getQinfeiWallFiltered2416_();
+        filtered.forEach(item => {
+            if (on) qwmSelected2416.add(item.id);
+            else qwmSelected2416.delete(item.id);
+        });
+        renderQinfeiWallMgrList2416_();
+    }
+    async function loadQinfeiWallMgr2416_() {
+        if (qwmBusy2416) return;
+        const secret = relayInput238.value.trim();
+        const statusEl = document.getElementById('qwm-status-2416');
+        qwmBusy2416 = true;
+        updateQinfeiWallMgrButtons2416_();
+        statusEl.textContent = '⏳ 正在讀取親飛商品牆清單…';
+        try {
+            const res = await fetchTimed237(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'qinfeiWallAdminListV25144', relaySecret: secret })
+            }, 30000, async r => ({ ok: r.ok, status: r.status, text: await r.text() }));
+            let data = null;
+            try { data = JSON.parse(res.text); } catch (_) {}
+            if (!res.ok || !data || !data.ok) {
+                throw Error((data && data.message) || ('GAS 尚未更新至 v25.1.44 或連線失敗（HTTP ' + res.status + '）'));
+            }
+            qwmItems2416 = Array.isArray(data.items) ? data.items : [];
+            const validIds = new Set(qwmItems2416.map(x => x.id));
+            qwmSelected2416 = new Set([...qwmSelected2416].filter(id => validIds.has(id)));
+            statusEl.textContent = '共 ' + qwmItems2416.length + ' 件親飛商品（上架中 ' + data.publishedCount + '｜已下架 ' + data.hiddenCount + '）';
+            renderQinfeiWallMgrList2416_();
+        } catch (e) {
+            statusEl.textContent = '❌ ' + safeUploadMessage237(e.message);
+        } finally {
+            qwmBusy2416 = false;
+            updateQinfeiWallMgrButtons2416_();
+        }
+    }
+    async function submitQinfeiWallBatch2416(published) {
+        if (qwmBusy2416 || !qwmSelected2416.size) return;
+        const codes = [...qwmSelected2416];
+        const verb = published ? '上架到親飛商品牆' : '從親飛商品牆下架';
+        if (!confirm('確定要將勾選的 ' + codes.length + ' 件商品' + verb + '嗎？\n（只影響親飛即時商品牆顯示，不會刪除後台商品與訂單）')) return;
+        const secret = relayInput238.value.trim();
+        const statusEl = document.getElementById('qwm-status-2416');
+        qwmBusy2416 = true;
+        updateQinfeiWallMgrButtons2416_();
+        statusEl.textContent = '⏳ 正在批量' + (published ? '上架' : '下架') + ' ' + codes.length + ' 件商品並刷新快取…';
+        try {
+            const res = await fetchTimed237(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'qinfeiWallBatchToggleV25144', relaySecret: secret, codes, published })
+            }, 30000, async r => ({ ok: r.ok, status: r.status, text: await r.text() }));
+            let data = null;
+            try { data = JSON.parse(res.text); } catch (_) {}
+            if (!res.ok || !data || !data.ok) {
+                throw Error((data && data.message) || ('更新失敗（HTTP ' + res.status + '）'));
+            }
+            const codeSet = new Set(codes);
+            qwmItems2416.forEach(item => { if (codeSet.has(item.id)) item.wallPublished = published; });
+            qwmSelected2416.clear();
+            statusEl.textContent = '✅ 已' + (published ? '上架' : '下架') + ' ' + codes.length + ' 件（實際變更 ' + data.updatedCount + ' 件）｜目前商品牆共 ' + data.wallCount + ' 件上架中，買家端 5 秒內自動同步！';
+            showToast('✅ 已批量' + (published ? '上架' : '下架') + '，買家端 5 秒內同步！');
+            renderQinfeiWallMgrList2416_();
+        } catch (e) {
+            statusEl.textContent = '❌ ' + safeUploadMessage237(e.message);
+            alert('更新失敗：' + safeUploadMessage237(e.message));
+        } finally {
+            qwmBusy2416 = false;
+            updateQinfeiWallMgrButtons2416_();
+        }
     }
 </script>
 </body>

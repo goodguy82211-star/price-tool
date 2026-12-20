@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.14">
+<html lang="zh-TW" data-tool-version="24.15">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.14 圖片邊壓縮邊上傳｜無框奶油Q版標籤預覽)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.15 親飛限定 QR 商品牆＋日幣快選｜保留 v24.14)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
@@ -75,7 +76,9 @@
         .batch-photo-row { display:grid; grid-template-columns:auto 68px minmax(0,1fr); align-items:center; gap:9px; padding:9px 0; border-bottom:1px solid #e2e8f0; }
         .batch-photo-row img { width:68px; height:68px; object-fit:contain; border-radius:7px; background:#eef3f8; }
         .batch-photo-row input[type=checkbox] { width:19px; height:19px; accent-color:#319795; }
-        #batch-price-modal [hidden], #live-share-modal [hidden], #live-ordered-confirm-248 [hidden] { display:none !important; }
+        #batch-price-modal [hidden], #live-share-modal [hidden], #live-ordered-confirm-248 [hidden], #qinfei-qr-panel-2415[hidden], #qinfei-wall-sync-btn-2415[hidden], #modal-jpy-presets-2415[hidden], #batch-jpy-presets-2415[hidden] { display:none !important; }
+        .jpy-preset-chip-2415 { border:1px solid #e6b8c4; background:#fff6f8; color:#8f4358; border-radius:8px; padding:6px 9px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }
+        .jpy-preset-chip-2415:active { background:#a65e70; color:#fff; border-color:#a65e70; }
         .batch-summary { margin:12px 0; padding:10px; border-radius:9px; background:#e6fffa; color:#285e61; font-size:14px; line-height:1.5; }
         .batch-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
         .batch-row-actions button { border:1px solid #c6d4e1; background:white; color:#132c4d; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:bold; }
@@ -113,6 +116,7 @@
         <div style="margin-bottom: 12px;">
             <label style="font-size: 13px; font-weight: bold; color: #4a5568;">💰 價格 (日幣) *必填</label>
             <input type="number" inputmode="numeric" id="modal-jpy" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e0; font-size: 18px; font-weight: bold; box-sizing: border-box;" placeholder="例如: 1500">
+            <div id="modal-jpy-presets-2415" hidden style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
         </div>
 
         <div style="margin-bottom: 12px;">
@@ -151,6 +155,7 @@
     <div class="batch-fields">
       <label>日幣價格 *<input id="batch-jpy" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 2000" oninput="refreshBatchPreview()"></label>
       <label id="batch-code-label">共用商品代碼（選填）<input id="batch-code" type="text" maxlength="12" placeholder="留白自動產生日期代碼" oninput="refreshBatchPreview()"></label>
+      <div id="batch-jpy-presets-2415" hidden style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;"></div>
       <label id="batch-title-label" style="grid-column:1/-1;">商品名稱（選填，同步後台與 LINE）<input id="batch-title" maxlength="100" placeholder="例如：蒙奇基礎 S 號娃"></label>
     </div>
     <div id="batch-title-shortcuts"></div>
@@ -260,9 +265,33 @@
     </div>
 </div>
 
+<!-- v24.15：親飛限定固定 QR Code 立牌與上架完成接續視窗 -->
+<div id="qinfei-qr-modal-2415" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qinfei-qr-title-2415" style="z-index:10005;">
+  <div class="modal-content" style="width:420px;max-width:calc(100% - 28px);box-sizing:border-box;text-align:center;">
+    <span class="close-modal-btn" onclick="closeQinfeiQrModal2415()">×</span>
+    <h3 id="qinfei-qr-title-2415" style="margin:0 0 6px;color:#8f4358;">📱 親飛直播固定 QR Code 立牌</h3>
+    <p style="font-size:12px;color:#6b5960;margin:0 0 12px;line-height:1.55;">永久靜態碼（直連 GitHub Pages，絕不過期）。整場直播只掃一次，含「親飛」字眼的新品 5 秒內自動出現在買家手機。</p>
+    <div id="qinfei-qr-hidden-2415" style="display:none;"></div>
+    <img id="qinfei-qr-preview-2415" alt="親飛商品牆立牌 QR Code" style="width:100%;max-width:300px;border-radius:14px;border:1px solid #ecd1d8;margin:0 auto 12px;display:block;-webkit-touch-callout:default !important;">
+    <a id="qinfei-qr-download-2415" download="小魔丸_親飛商品牆_固定QR立牌.png" class="btn" style="display:block;width:100%;box-sizing:border-box;background:#a65e70;text-decoration:none;margin-bottom:8px;">⬇ 下載高解析立牌 PNG（iPhone 也可長按上方圖片儲存）</a>
+    <button type="button" class="btn btn-secondary" style="width:100%;" onclick="copyQinfeiWallUrl2415()">🔗 複製固定商品牆網址</button>
+  </div>
+</div>
+
+<div id="qinfei-wall-done-modal-2415" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="qinfei-wall-done-title-2415" style="z-index:10005;">
+  <div class="modal-content" style="width:390px;max-width:calc(100% - 28px);box-sizing:border-box;text-align:center;">
+    <div style="font-size:38px;" aria-hidden="true">🌸</div>
+    <h3 id="qinfei-wall-done-title-2415" style="margin:6px 0;color:#8f4358;">已上架親飛即時商品牆！</h3>
+    <p id="qinfei-wall-done-text-2415" style="font-size:14px;line-height:1.6;color:#4a5568;white-space:pre-line;margin:10px 0 14px;"></p>
+    <button type="button" class="btn btn-primary" style="width:100%;padding:14px;margin-bottom:8px;background:#2b6cb0;" onclick="finishQinfeiWallBatch2415(true)">📸 清空本批・直接選下一批照片</button>
+    <button type="button" class="btn btn-success" style="width:100%;margin-bottom:8px;background:#16865b;" onclick="crossPostQinfeiToLine2415()">📲 也要同步分享到 LINE 社群</button>
+    <button type="button" class="btn btn-secondary" style="width:100%;" onclick="closeQinfeiWallDone2415()">留在標價工具（保留照片）</button>
+  </div>
+</div>
+
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.14)
+        ⚡ 連線標價與推播工具 (v24.15)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -270,6 +299,17 @@
     </h2>
 
     <p id="workspace-hint-v244" style="background:#eef3f8;border-radius:10px;padding:10px;font-size:13px;font-weight:bold;">目前：連線｜同步後台標記 [連線]（兩區各自保留照片）</p>
+    <div id="qinfei-qr-panel-2415" hidden style="background:#fff5f7;border:2px solid #f0c2cf;border-radius:14px;padding:12px 14px;margin:0 0 12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="color:#8f4358;font-size:14px;">🌸 親飛專屬｜單一固定 QR Code 即時商品牆</strong>
+            <span style="font-size:11px;font-weight:bold;color:#1f6f4a;background:#e6f6ee;padding:3px 8px;border-radius:999px;">限含「親飛」商品・0 LINE 推播額度</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" style="flex:1;min-width:140px;background:#a65e70;padding:10px 12px;font-size:13px;" onclick="openQinfeiQrModal2415()">📱 顯示／下載直播 QR 立牌</button>
+            <button type="button" class="btn btn-secondary" style="flex:0 0 auto;min-width:auto;padding:10px 12px;font-size:13px;" onclick="copyQinfeiWallUrl2415()">🔗 複製網址</button>
+            <a class="btn btn-primary" href="https://goodguy82211-star.github.io/my-website/?wall=qinfei" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto;min-width:auto;padding:10px 12px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;">👀 預覽商品牆</a>
+        </div>
+    </div>
     <div class="controls">
         <input type="file" id="image-loader" accept="image/*" multiple style="display:none;">
         <button id="upload-photos-btn" class="btn" onclick="document.getElementById('image-loader').click()" style="background:#2b6cb0;">📁 批次上傳相簿（最多 10 張）</button>
@@ -280,6 +320,7 @@
     </div>
     
     <button id="live-share-top-btn" type="button" class="btn btn-success" style="width:100%;margin:0 0 12px;padding:16px;font-size:16px;background:#16865b;" onclick="prepareLiveShare25113(this)">🚀 同步後台＋準備社群發文</button>
+    <button id="qinfei-wall-sync-btn-2415" type="button" hidden class="btn" style="width:100%;margin:-4px 0 12px;padding:15px;font-size:15px;background:#a65e70;" onclick="syncToQinfeiWall2415(this)">⚡ 同步上架親飛商品牆（免切 LINE 發文・5 秒同步）</button>
     <div id="live-quick-status-2413" class="quick-status-bar-2413" role="status" aria-live="polite">
         <span id="live-quick-status-text-2413">尚未匯入照片｜標價後將自動背景預傳加速</span>
         <button id="live-reopen-quick-2413" type="button" hidden onclick="reopenLiveBatch2462()">📂 開啟待發布（0）</button>
@@ -456,6 +497,7 @@
             }
             setQuickStatus2413(parts.join('｜'));
         }
+        if (typeof syncQinfeiOnlyUi2415_ === 'function') syncQinfeiOnlyUi2415_(pendingNew, pre);
     }
     let activeWorkspace244 = "live";
     const workspace244 = {live:null,qinfei:null};
@@ -498,6 +540,7 @@
             const savedAp=localStorage.getItem(autoPreuploadStorage2413);
             if(apEl&&savedAp!==null)apEl.checked=savedAp==='1';
         } catch(e) {}
+        if (typeof initQinfeiJpyPresets2415_ === 'function') initQinfeiJpyPresets2415_();
         refreshLiveState2462();
     });
 
@@ -524,6 +567,7 @@
         
         document.getElementById('modal-title').value=existingData?.title||'';
         updateColorButtonsFromInput(); 
+        if (typeof syncQinfeiOnlyUi2415_ === 'function') syncQinfeiOnlyUi2415_();
         document.getElementById('badge-input-modal').style.display = 'flex';
         setTimeout(() => document.getElementById('modal-jpy').focus(), 100);
     }
@@ -679,6 +723,7 @@
             body.append(makeBatchChoices('variant',index,im.badges.find(b=>b.groupId===groupId)?.variant||''),makeBatchChoices('name',index));
             row.append(check,img,body);list.append(row);
         });
+        if (typeof syncQinfeiOnlyUi2415_ === 'function') syncQinfeiOnlyUi2415_();
         document.getElementById('batch-price-modal').style.display='flex';refreshBatchPreview();
         setTimeout(()=>{const el=document.getElementById('batch-jpy');if(el&&!el.value)el.focus();},100);
     }
@@ -1030,7 +1075,8 @@
         document.querySelectorAll('input[name="batch-mode"]').forEach(el=>{el.checked=el.value==='variants';el.disabled=false;});
         document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===activeWorkspace244);currentMode='click';
         document.getElementById('size-slider').value=25;updateColorButtonsFromInput();
-        ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal'].forEach(id=>document.getElementById(id).style.display='none');
+        ['batch-price-modal','badge-input-modal','image-export-modal','text-export-modal','qinfei-qr-modal-2415','qinfei-wall-done-modal-2415'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none';});
+        lastQinfeiWallRecord2415=null;
         document.getElementById('export-image-result').removeAttribute('src');canvas.width=1;canvas.height=1;ctx.clearRect(0,0,1,1);canvas.style.display='none';
         document.getElementById('placeholder-text').style.display='block';renderThumbnailStrip();
         // 不清空 usedCodes、匯率、LINE ID 或雲端商品；避免重複代碼。
@@ -2005,6 +2051,230 @@
             if(entries.some(e=>state2462().synced.has(e.code))&&!confirm('本次含已同步商品，將更新後台相同代碼。確定繼續？'))return;
             if(!confirmUncertain2462(entries))return;return syncPipeline233(btn,false,entries);
         }catch(e){alert(e.message);}
+    }
+
+    // =========================================================================
+    // v24.15：親飛分頁限定功能（固定 QR 商品牆立牌、日幣快選、免切 LINE 加速上架）
+    // 切換至「✈️ 連線」分頁時全部自動隱藏，維持 v24.14 原本流程零變動。
+    // =========================================================================
+    const QINFEI_WALL_URL_2415 = 'https://goodguy82211-star.github.io/my-website/?wall=qinfei';
+    const QINFEI_JPY_PRESETS_2415 = [1100, 1650, 1980, 2200, 2750, 3300, 3850, 4400];
+    let lastQinfeiWallRecord2415 = null;
+
+    function isQinfeiWorkspace2415_() {
+        return activeWorkspace244 === 'qinfei';
+    }
+    function initQinfeiJpyPresets2415_() {
+        [['modal-jpy-presets-2415', 'modal-jpy', false], ['batch-jpy-presets-2415', 'batch-jpy', true]].forEach(([boxId, inputId, isBatch]) => {
+            const box = document.getElementById(boxId);
+            if (!box || box.childElementCount) return;
+            QINFEI_JPY_PRESETS_2415.forEach(jpy => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'jpy-preset-chip-2415';
+                btn.textContent = '¥' + jpy.toLocaleString('en-US');
+                btn.onclick = () => {
+                    const input = document.getElementById(inputId);
+                    if (!input) return;
+                    input.value = String(jpy);
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    if (isBatch) refreshBatchPreview();
+                };
+                box.append(btn);
+            });
+        });
+    }
+    function syncQinfeiOnlyUi2415_(pendingNew, pre) {
+        const isQf = isQinfeiWorkspace2415_();
+        ['qinfei-qr-panel-2415', 'qinfei-wall-sync-btn-2415', 'modal-jpy-presets-2415', 'batch-jpy-presets-2415'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.hidden = !isQf;
+        });
+        if (!isQf) {
+            ['qinfei-qr-modal-2415', 'qinfei-wall-done-modal-2415'].forEach(id => {
+                const m = document.getElementById(id);
+                if (m) m.style.display = 'none';
+            });
+            return;
+        }
+        const btn = document.getElementById('qinfei-wall-sync-btn-2415');
+        if (btn && !batchBusy) {
+            const count = typeof pendingNew === 'number' ? pendingNew : (() => { try { return unsynced2462(currentEntries2462()).length; } catch (e) { return 0; } })();
+            const ready = pre && pre.total && pre.ready === pre.total;
+            btn.textContent = count > 0
+                ? '⚡ 同步上架親飛商品牆（' + count + ' 筆新品' + (ready ? '・圖片已就緒' : '') + '・免切 LINE）'
+                : '⚡ 同步上架親飛商品牆（免切 LINE 發文・5 秒同步）';
+            btn.disabled = false;
+        }
+    }
+    async function copyQinfeiWallUrl2415() {
+        try {
+            if (!navigator.clipboard?.writeText) throw Error('no-clipboard');
+            await navigator.clipboard.writeText(QINFEI_WALL_URL_2415);
+            showToast('✅ 已複製親飛固定商品牆網址！');
+        } catch (e) {
+            window.prompt('請複製下方親飛固定商品牆網址：', QINFEI_WALL_URL_2415);
+        }
+    }
+    function renderQinfeiQrCard2415_() {
+        if (typeof QRCode === 'undefined') {
+            alert('QR Code 產生器仍在載入中，請確認網路連線後稍候 2 秒再點一次。');
+            return false;
+        }
+        const hiddenHost = document.getElementById('qinfei-qr-hidden-2415');
+        hiddenHost.innerHTML = '';
+        new QRCode(hiddenHost, {
+            text: QINFEI_WALL_URL_2415,
+            width: 480,
+            height: 480,
+            colorDark: '#2b1d22',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+        const qrCanvas = hiddenHost.querySelector('canvas');
+        const qrImg = hiddenHost.querySelector('img');
+        const paintCard = (source) => {
+            const card = document.createElement('canvas');
+            card.width = 760;
+            card.height = 960;
+            const c = card.getContext('2d');
+            c.fillStyle = '#fff9f5';
+            c.fillRect(0, 0, card.width, card.height);
+            c.fillStyle = '#a65e70';
+            c.fillRect(0, 0, card.width, 136);
+            c.fillStyle = '#ffffff';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.font = 'bold 40px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            c.fillText('🌸 小魔丸・親飛即時商品牆', card.width / 2, 54);
+            c.font = 'bold 24px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            c.fillStyle = '#ffeef2';
+            c.fillText('整場只需掃一次・新品 5 秒自動上架', card.width / 2, 102);
+            // 純白靜默區（Quiet Zone）包住 QR Code，確保直播壓縮與補光燈下高速辨識
+            c.fillStyle = '#ffffff';
+            c.fillRect(100, 176, 560, 560);
+            c.strokeStyle = '#f0c2cf';
+            c.lineWidth = 4;
+            c.strokeRect(100, 176, 560, 560);
+            c.drawImage(source, 140, 216, 480, 480);
+            c.fillStyle = '#6b5960';
+            c.font = 'bold 30px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            c.fillText('掃碼看親飛新品 → 點 +1 直接下單', card.width / 2, 796);
+            c.fillStyle = '#8f4358';
+            c.font = 'bold 22px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            c.fillText('官方 LINE：@798igrjf（限含「親飛」字眼商品）', card.width / 2, 850);
+            c.fillStyle = '#9a7b83';
+            c.font = '18px monospace';
+            c.fillText(QINFEI_WALL_URL_2415, card.width / 2, 905, 700);
+            const dataUrl = card.toDataURL('image/png');
+            document.getElementById('qinfei-qr-preview-2415').src = dataUrl;
+            document.getElementById('qinfei-qr-download-2415').href = dataUrl;
+        };
+        if (qrCanvas) {
+            paintCard(qrCanvas);
+        } else if (qrImg) {
+            if (qrImg.complete) paintCard(qrImg);
+            else qrImg.onload = () => paintCard(qrImg);
+        }
+        return true;
+    }
+    function openQinfeiQrModal2415() {
+        if (!isQinfeiWorkspace2415_()) return;
+        if (!renderQinfeiQrCard2415_()) return;
+        document.getElementById('qinfei-qr-modal-2415').style.display = 'flex';
+    }
+    function closeQinfeiQrModal2415() {
+        document.getElementById('qinfei-qr-modal-2415').style.display = 'none';
+    }
+    function closeQinfeiWallDone2415() {
+        document.getElementById('qinfei-wall-done-modal-2415').style.display = 'none';
+    }
+    async function syncToQinfeiWall2415(btn) {
+        if (!isQinfeiWorkspace2415_()) return;
+        if (batchBusy || loadingPhotos || exportingPhotos) return showToast('請先完成目前的圖片處理');
+        if (!imageFiles.length) {
+            showToast('⚠️ 尚未上傳照片，請先從相簿選擇照片');
+            document.getElementById('image-loader').click();
+            return;
+        }
+        let entries;
+        try {
+            const all = currentEntries2462();
+            entries = unsynced2462(all);
+            if (!entries.length) {
+                if (!all.length) {
+                    showToast('⚠️ 尚有 ' + imageFiles.length + ' 張照片未標價，已開啟批次標價面板');
+                    openBatchPrice();
+                    return;
+                }
+                const updated = changed2462(all);
+                if (updated.length) {
+                    if (!confirm('偵測到 ' + updated.length + ' 筆已同步親飛商品有修改，要更新至後台並即時刷新親飛商品牆嗎？')) return;
+                    entries = updated;
+                } else {
+                    showToast('✅ 目前親飛商品都已上架商品牆，可直接清空拍下一批！');
+                    return;
+                }
+            }
+            assertSeparate2462(entries, all);
+            if (!confirmUncertain2462(entries)) return;
+        } catch (e) {
+            return alert(e.message);
+        }
+        btn.disabled = true;
+        try {
+            if (await syncPipeline233(btn, false, entries) !== true) return;
+            const st = state2462();
+            lastQinfeiWallRecord2415 = st.pending[st.pending.length - 1] || null;
+            document.getElementById('qinfei-wall-done-text-2415').textContent =
+                '✅ 本批 ' + entries.length + ' 筆 [親飛] 商品已寫入後台並即時刷新快取！\n' +
+                '代碼：' + entries.map(e => e.code).join('、') + '\n' +
+                '觀眾手機上的親飛商品牆將在 5 秒內自動出現新品，無需切到 LINE 貼圖，也不消耗任何 LINE 推播額度。';
+            document.getElementById('qinfei-wall-done-modal-2415').style.display = 'flex';
+        } finally {
+            btn.disabled = false;
+            refreshLiveState2462();
+        }
+    }
+    function finishQinfeiWallBatch2415(openPicker = true) {
+        if (!isQinfeiWorkspace2415_()) return;
+        const st = state2462(), record = lastQinfeiWallRecord2415;
+        closeQinfeiWallDone2415();
+        if (!record || !st.pending.includes(record)) {
+            if (openPicker && imageFiles.length < MAX_PHOTOS) document.getElementById('image-loader').click();
+            return;
+        }
+        try {
+            const entries = entriesForRecord2462(record);
+            const photos = new Set(entries.flatMap(e => e.members.map(m => m.im)));
+            const old = imageFiles[currentImgIndex];
+            st.pending = st.pending.filter(b => b !== record);
+            lastQinfeiWallRecord2415 = null;
+            const removedIds = new Set([...photos].map(photoId2462));
+            for (const key of uploadedPhotoCache.keys()) {
+                if (removedIds.has(Number(key.split(':').pop()))) uploadedPhotoCache.delete(key);
+            }
+            photos.forEach(revokePhotoUrl2413);
+            imageFiles = imageFiles.filter(im => !photos.has(im));
+            currentImgIndex = imageFiles.indexOf(old);
+            if (imageFiles.length) switchImage(currentImgIndex >= 0 ? currentImgIndex : 0);
+            else {
+                currentImgIndex = -1; canvas.width = canvas.height = 1; canvas.style.display = 'none';
+                document.getElementById('placeholder-text').style.display = 'block';
+                renderThumbnailStrip();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('✅ 已上架商品牆並清除本批照片，準備拍下一批！');
+            if (openPicker && imageFiles.length < MAX_PHOTOS) document.getElementById('image-loader').click();
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+    function crossPostQinfeiToLine2415() {
+        const record = lastQinfeiWallRecord2415;
+        closeQinfeiWallDone2415();
+        if (record) openLiveBatch2462(record);
+        else reopenLiveBatch2462();
     }
 </script>
 </body>

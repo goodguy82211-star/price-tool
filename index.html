@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.18 AI 精準價牌篩選｜保留 v24.17)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.19 Gemini 結構化辨識｜保留 v24.18)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
@@ -215,7 +215,7 @@
   <div class="modal-content">
     <span class="close-modal-btn" onclick="aiPriceClosePicker2417()">×</span>
     <h3 id="ai-price-picker-title-2417" style="margin:0 28px 8px 0;color:#132c4d">🎯 點選含稅價牌</h3>
-    <p style="font-size:12px;line-height:1.5;color:#715965;margin:0 0 8px">同價價牌合併成一項。綠框可選用；黃框若尚未確認含稅，只能局部重辨識。</p>
+    <p style="font-size:12px;line-height:1.5;color:#715965;margin:0 0 8px">同價價牌合併成一項。綠框已雙重核對；黃色含稅候選需目視確認，其他黃框可局部重辨識。</p>
     <div id="ai-price-picker-body-2417"></div>
     <button type="button" class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="aiPriceClosePicker2417()">返回</button>
   </div>
@@ -378,7 +378,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.18)
+        ⚡ 連線標價與推播工具 (v24.19)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -2621,7 +2621,7 @@
         }
     }
 
-    // v24.17 — private, opt-in product-price AI. Recognition never creates a product/order or changes manual prices.
+    // v24.19 — structured price recognition, opt-in. Never creates a product/order or changes manual prices.
     const aiPriceStates2417=new WeakMap(),aiPriceQueue2417=[];
     let aiPriceRunning2417=0,aiPricePicker2417=null,aiPriceUsage2417=null,aiPriceReady2417=null;
     const aiPriceAutoKey2417='mmPriceAiAuto2417';
@@ -2644,14 +2644,14 @@
     async function aiPriceRequest2417(action,payload={}){
         const secret=relayInput238.value.trim();if(!secret)throw Error('請先在「測試使用」區設定 GAS 圖片代傳驗證碼。');
         let res;try{res=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action,relaySecret:secret,...payload})},120000,async r=>({ok:r.ok,status:r.status,text:await r.text()}));}catch(e){throw Error('辨識連線失敗或逾時，後台可能已計入用量；不會自動重試。');}
-        let data;try{data=JSON.parse(res.text);}catch(e){throw Error('GAS 尚未更新或未回傳 JSON，請確認部署 v25.1.46。');}
+        let data;try{data=JSON.parse(res.text);}catch(e){throw Error('GAS 尚未更新或未回傳 JSON，請確認部署 v25.1.47。');}
         if(data?.usage)aiPriceUsage2417=data.usage;
         if(!res.ok||!data?.ok)throw Error(String(data?.message||'AI 辨識未成功').slice(0,200));
         return data;
     }
     async function aiPriceCheck2417(btn){
         if(btn)btn.disabled=true;
-        const msg=document.getElementById('ai-price-status-2417');try{const d=await aiPriceRequest2417('priceAiStatusV25146');aiPriceReady2417=!!d.ready;aiPriceRefresh2417();msg.textContent=d.ready?'✅ AI 設定已啟用（尚未實際呼叫辨識 API）。':'⚠️ 尚未啟用 AI 識別，請依設定說明填寫 GAS 屬性。';}catch(e){msg.textContent='⚠️ '+safeUploadMessage237(e.message);}finally{if(btn)btn.disabled=false;}
+        const msg=document.getElementById('ai-price-status-2417');try{const d=await aiPriceRequest2417('priceAiStatusV25147');aiPriceReady2417=!!d.ready;aiPriceRefresh2417();msg.textContent=d.ready?'✅ AI 設定已啟用（尚未實際呼叫辨識 API）。':'⚠️ 尚未啟用 AI 識別，請依設定說明填寫 GAS 屬性。';}catch(e){msg.textContent='⚠️ '+safeUploadMessage237(e.message);}finally{if(btn)btn.disabled=false;}
     }
     function aiPriceToggleAuto2417(el){
         if(el.checked){if(!relayInput238.value.trim()||!confirm('開啟後，每批新匯入商品照片會自動傳送到 Google Vision 與 Gemini 辨識，可能產生費用。僅辨識，不會自動建檔或發送 LINE。確定開啟？')){el.checked=false;return;}}
@@ -2675,7 +2675,7 @@
     function aiPriceEnqueue2417(photos,retry=false){
         if(!relayInput238.value.trim()){document.getElementById('ai-price-status-2417').textContent='⚠️ 請先設定 GAS 圖片代傳驗證碼。';return;}
         if(aiPriceUsage2417?.stopped){document.getElementById('ai-price-status-2417').textContent='⚠️ 本月預估用量已達上限，請手動標價。';return;}
-        photos.forEach(photo=>{const s=aiPriceGet2417(photo);if(s.state==='idle'||(retry&&s.state==='error')){s.state='queued';s.message='排隊中';aiPriceQueue2417.push(photo);}});
+        photos.forEach(photo=>{const s=aiPriceGet2417(photo);if(s.state==='idle'||(retry&&(s.state==='error'||(s.state==='done'&&!s.result?.dual)))){s.state='queued';s.message='排隊中';aiPriceQueue2417.push(photo);}});
         aiPriceRefresh2417();aiPriceDrain2417();
     }
     function aiPriceDrain2417(){
@@ -2683,7 +2683,7 @@
             const p=aiPriceQueue2417.shift(),s=aiPriceGet2417(p);if(!aiPricePhotoAlive2417(p)){s.state='idle';continue;}
             if(aiPriceUsage2417?.stopped){s.state='error';s.message='本月用量已達上限';continue;}
             aiPriceRunning2417++;s.state='running';s.message='正在辨識含稅金額…';
-            (async()=>{try{const payload=await aiPriceImage2417(p);if(!aiPricePhotoAlive2417(p)){s.state='idle';return;}const d=await aiPriceRequest2417('priceAiScanV25146',payload);s.state='done';s.result=d;s.message=d.message||'辨識完成';aiPriceReady2417=true;}catch(e){s.state='error';s.message=safeUploadMessage237(e.message);}finally{aiPriceRunning2417--;aiPriceRefresh2417();aiPriceDrain2417();}})();
+            (async()=>{try{const payload=await aiPriceImage2417(p);if(!aiPricePhotoAlive2417(p)){s.state='idle';return;}const d=await aiPriceRequest2417('priceAiScanV25147',payload);s.state='done';s.result=d;s.message=d.message||'辨識完成';aiPriceReady2417=true;}catch(e){s.state='error';s.message=safeUploadMessage237(e.message);}finally{aiPriceRunning2417--;aiPriceRefresh2417();aiPriceDrain2417();}})();
         }
         aiPriceRefresh2417();
     }
@@ -2742,6 +2742,10 @@
         if(!aiPricePhotoAlive2417(p)){aiPriceClosePicker2417();return;}
         body.replaceChildren();const status=document.createElement('p');status.className='ai-picker-status-2417';status.textContent=s.cropBusy?'⏳ 局部放大辨識中…':s.message;body.append(status);
         const frame=document.createElement('div');frame.className='ai-picture-2417';const img=document.createElement('img');img.src=p.fileDataUrl;img.alt='商品照片價牌定位';frame.append(img);body.append(frame);
+        if(s.state==='done'&&!s.cropBusy){
+            const hint=document.createElement('p');hint.className='ai-picker-status-2417';hint.textContent='漏掉價牌？直接點照片上未框選的位置，即可局部重辨識。';body.append(hint);
+            img.style.cursor='crosshair';img.onclick=e=>{const rect=img.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*1000/rect.width,y=(e.clientY-rect.top)*1000/rect.height;aiPriceCrop2417(p,{box:[Math.max(0,y-45),Math.max(0,x-65),Math.min(1000,y+45),Math.min(1000,x+65)]});};
+        }
         const candidates=Array.isArray(r?.candidates)?r.candidates:[],groups=aiPriceGroups2418_(candidates);
         groups.forEach((g,i)=>g.items.forEach(c=>{if(!Array.isArray(c.box)||c.box.length!==4)return;const b=document.createElement('button');b.type='button';b.className='ai-box-2417'+(c.verified?' ai-box-verified-2417':'');b.style.top=(c.box[0]/10)+'%';b.style.left=(c.box[1]/10)+'%';b.style.width=((c.box[3]-c.box[1])/10)+'%';b.style.height=((c.box[2]-c.box[0])/10)+'%';b.textContent=String(i+1);b.setAttribute('aria-label','價牌 '+(i+1)+' ¥'+c.jpy);b.title='¥'+c.jpy;b.onclick=()=>aiPricePick2417(c);frame.append(b);}));
         groups.forEach((g,i)=>{const c=g.rep;
@@ -2750,7 +2754,7 @@
             if(!c.verified&&Array.isArray(c.box)){const zoom=document.createElement('button');zoom.type='button';zoom.className='ai-link-2417';zoom.textContent='🔍 局部重辨識';zoom.disabled=s.cropBusy;zoom.onclick=()=>aiPriceCrop2417(p,c);row.append(zoom);}
             body.append(row);
         });
-        if(s.state==='error'||s.state==='idle'){const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent=s.state==='error'?'重新辨識':'開始辨識';b.onclick=()=>s.state==='error'?aiPriceRetry2417(p):aiPriceEnqueue2417([p]);body.append(b);}
+        if(s.state==='error'||s.state==='idle'||(s.state==='done'&&!r?.dual)){const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.textContent=s.state==='idle'?'開始辨識':'重新辨識整張照片';b.onclick=()=>s.state==='idle'?aiPriceEnqueue2417([p]):aiPriceRetry2417(p);body.append(b);}
         if(s.state==='done'&&!candidates.length){const msg=document.createElement('p');msg.textContent='沒有可靠辨識結果。請返回手動標價或重新拍攝價牌近照。';body.append(msg);}
     }
     async function aiPriceCrop2417(photo,c){
@@ -2758,8 +2762,8 @@
         if(!confirm('放大價牌後重新進行 OCR＋AI，可能額外計入用量。確定？'))return;
         const b=c.box,padY=Math.max(20,(b[2]-b[0])*.65),padX=Math.max(25,(b[3]-b[1])*.45),crop=[Math.max(0,b[0]-padY),Math.max(0,b[1]-padX),Math.min(1000,b[2]+padY),Math.min(1000,b[3]+padX)];
         s.cropBusy=true;aiPriceRunning2417++;aiPriceRefresh2417();
-        try{const payload=await aiPriceImage2417(photo,crop);if(!aiPricePhotoAlive2417(photo))return;const d=await aiPriceRequest2417('priceAiScanV25146',payload);const mapped=(d.candidates||[]).map(x=>({...x,box:[crop[0]+x.box[0]*(crop[2]-crop[0])/1000,crop[1]+x.box[1]*(crop[3]-crop[1])/1000,crop[0]+x.box[2]*(crop[2]-crop[0])/1000,crop[1]+x.box[3]*(crop[3]-crop[1])/1000]}));
-            if(mapped.length){s.result={...s.result,autoJpy:0,candidates:[...s.result.candidates.filter(x=>x!==c),...mapped].slice(0,24)};s.message='局部辨識完成，請重新確認價牌。';}else s.message='局部仍未確認價格，請手動標價。';
+        try{const payload=await aiPriceImage2417(photo,crop);if(!aiPricePhotoAlive2417(photo))return;const d=await aiPriceRequest2417('priceAiScanV25147',payload);const mapped=(d.candidates||[]).map(x=>({...x,box:[crop[0]+x.box[0]*(crop[2]-crop[0])/1000,crop[1]+x.box[1]*(crop[3]-crop[1])/1000,crop[0]+x.box[2]*(crop[2]-crop[0])/1000,crop[1]+x.box[3]*(crop[3]-crop[1])/1000]}));
+            if(mapped.length){s.result={...s.result,autoJpy:0,candidates:[...mapped,...s.result.candidates.filter(x=>x!==c&&!mapped.some(m=>m.jpy===x.jpy&&Math.hypot((m.box[0]+m.box[2]-x.box[0]-x.box[2])/2,(m.box[1]+m.box[3]-x.box[1]-x.box[3])/2)<20))].slice(0,32)};s.message=d.dual?'局部辨識完成，請重新確認價牌。':d.message||'局部僅取得 OCR 結果，需人工確認。';}else s.message=d.dual?'局部仍未確認價格，請手動標價。':d.message||'局部辨識未成功。';
         }catch(e){s.message=safeUploadMessage237(e.message);}finally{s.cropBusy=false;aiPriceRunning2417--;aiPriceRefresh2417();aiPriceDrain2417();}
     }
     // Default off: billing requests are opt-in and only product photos are sent.

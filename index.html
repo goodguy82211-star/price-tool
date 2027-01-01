@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-tool-version="24.24">
+<html lang="zh-TW" data-tool-version="24.25">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.24 極簡狗掌預設＋後台上傳加速｜保留 v24.23)</title>
+    <title>⚡ 小魔丸連線 - 相片標價產生器 (v24.25 小幫手代號｜保留 v24.24)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s);"></script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f8fb; color: #132c4d; margin: 0; padding: 15px; }
@@ -390,7 +390,7 @@
 
 <div class="container">
     <h2>
-        ⚡ 連線標價與推播工具 (v24.24)
+        ⚡ 連線標價與推播工具 (v24.25)
         <div class="mode-switch">
             <label><input type="radio" name="inputMode" value="live" checked onchange="switchWorkspace244(this.value)"><span>✈️ 連線</span></label>
             <label><input type="radio" name="inputMode" value="qinfei" onchange="switchWorkspace244(this.value)"><span>🌸 親飛</span></label>
@@ -416,7 +416,9 @@
         <button class="btn btn-success" onclick="openBatchPrice()">⚡ 多張照片・一次標價</button>
         <button class="btn btn-secondary" onclick="toggleSettings()">⚙️ 系統設定</button>
         <button class="btn btn-dark" onclick="refreshCodes()">🔄 重整代碼</button>
-        <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex-basis:100%;background:#9b2c2c;">🗑️ 清空全部照片・重新開始</button>
+        <button class="btn btn-danger" type="button" onclick="clearAllPhotos()" style="flex:1 1 calc(50% - 5px);min-width:0;box-sizing:border-box;min-height:52px;background:#9b2c2c;font-size:14px;">🗑️ 清空全部照片・重新開始</button>
+        <select id="helper-code-v2425" aria-label="小幫手代號" class="btn" disabled style="flex:1 1 calc(50% - 5px);min-width:0;min-height:52px;box-sizing:border-box;background:#5a6191;color:white;font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 8px;text-align:center;" onchange="helperSelectionChanged2425()"><option value="">👥 讀取小幫手…</option></select>
+        <div id="helper-status-v2425" style="flex-basis:100%;font-size:13px;color:#4a5568;line-height:1.5;" role="status" aria-live="polite"></div>
     </div>
     
 
@@ -455,6 +457,15 @@
 
     <details id="test-tools-249" style="margin-top:18px;padding:12px;background:#eef3f8;border:1px solid #c6d4e1;border-radius:12px;">
         <summary style="cursor:pointer;font-weight:bold;padding:8px 2px;min-height:24px;">🧪 測試使用</summary>
+        <details style="padding:10px;background:white;border:1px solid #c6d4e1;border-radius:10px;margin:8px 0 12px;">
+          <summary style="cursor:pointer;font-weight:bold;color:#485277;">👥 新增／刪除小幫手代號</summary>
+          <label for="helper-new-v2425" style="display:block;font-size:13px;margin-top:10px;">新增代號（英數字，1～12 碼）</label>
+          <div style="display:flex;gap:8px;align-items:center;margin:6px 0 10px;"><input id="helper-new-v2425" maxlength="12" autocomplete="off" spellcheck="false" placeholder="例如 B" style="min-width:0;flex:1;padding:10px;border:1px solid #c6d4e1;border-radius:8px;font:inherit;text-transform:uppercase;"><button type="button" class="btn btn-success" style="flex:0 0 auto;padding:10px;" onclick="helperManage2425('add')">＋ 新增</button></div>
+          <label for="helper-delete-v2425" style="display:block;font-size:13px;">刪除代號（歷史資料保留）</label>
+          <div style="display:flex;gap:8px;align-items:center;margin:6px 0;"><select id="helper-delete-v2425" style="min-width:0;flex:1;padding:10px;border:1px solid #c6d4e1;border-radius:8px;font:inherit;"><option value="">請選代號</option></select><button type="button" class="btn btn-danger" style="flex:0 0 auto;padding:10px;" onclick="helperManage2425('delete')">刪除</button></div>
+          <button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px;" onclick="helperLoad2425()">🔄 重新讀取代號</button>
+          <div id="helper-manage-status-v2425" role="status" aria-live="polite" style="font-size:12px;white-space:pre-wrap;margin-top:8px;color:#485277;">共用 GAS 設定，管理代號使用下方已設定的圖片代傳驗證碼。</div>
+        </details>
         <div class="copy-section">
             <label style="font-weight: bold; color: #d69e2e; display: block; margin-bottom: 8px; font-size: 15px;">💬 LINE 群組推播文案預先編輯</label>
             <textarea id="promo-text" placeholder="哈囉大家～今天連線帶來超級可愛的新品！&#10;趕快點擊下方連結自動幫您喊單喔👇👇👇" oninput="savePromoText()"></textarea>
@@ -644,6 +655,7 @@
         ['modal-title','batch-title'].forEach(id=>document.getElementById(id).addEventListener('input',paintShortcutPanels));
         mountShortcutPanel('name',document.getElementById('batch-title-shortcuts'),()=>isBatchIndependent2416_()?selectedBatchRows().map(r=>r.querySelector('.batch-name')):[document.getElementById('batch-title')],{label:()=>isBatchIndependent2416_()?'商品名稱・套用至勾選照片':'商品名稱・快速組合（共用商品）'});
         refreshCodes(false);
+        helperLoad2425();
         let savedLineId = localStorage.getItem("lineOaId");
         if(savedLineId) document.getElementById('line-oa-id').value = savedLineId;
         let savedPromoText = localStorage.getItem("promoText:live") ?? localStorage.getItem("promoText");
@@ -1072,7 +1084,7 @@
     }
 
     // v24.4: shared implementation, separate photo/label/draft/cache workspaces.
-    function workspaceFields244(){return ['promo-text','line-copy-mode','size-slider','upload-quality','upload-transport'];}
+    function workspaceFields244(){return ['promo-text','line-copy-mode','size-slider','upload-quality','upload-transport','helper-code-v2425'];}
     function workspaceReports244(){return ['sync-report','short-copy-status'];}
     function saveWorkspace244(){
         const fields={}, reports={};
@@ -1091,8 +1103,9 @@
         const saved=workspace244[next];
         imageFiles=saved?.imageFiles||[];currentImgIndex=saved?.currentImgIndex??-1;uploadedPhotoCache=saved?.uploadedPhotoCache||new Map();batchSerial=saved?.batchSerial||0;
         batchEditingGroup=null;pendingBadge=null;pendingBadgeCallback=null;isDragging=false;dragTargetIndex=-1;isDrawingBox=false;isClick=true;lastTapTime=0;currentMode='click';
-        const defaults={'promo-text':localStorage.getItem('promoText:'+next)||'','line-copy-mode':'short','size-slider':'25','upload-quality':'fast','upload-transport':'relay'};
+        const defaults={'promo-text':localStorage.getItem('promoText:'+next)||'','line-copy-mode':'short','size-slider':'25','upload-quality':'fast','upload-transport':'relay','helper-code-v2425':''};
         workspaceFields244().forEach(id=>{const el=document.getElementById(id);if(el){const value=saved?.fields[id]??defaults[id];if(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value))el.value=value;else el.selectedIndex=0;}});
+        helperSelectionChanged2425();
         workspaceReports244().forEach(id=>{document.getElementById(id).textContent=saved?.reports[id]??(id==='sync-report'?'尚未同步':'');});
         document.querySelectorAll('input[name="inputMode"]').forEach(el=>el.checked=el.value===next);
         document.getElementById('workspace-hint-v244').textContent='目前：'+workspaceLabels244[next]+'｜同步後台標記 ['+workspaceLabels244[next]+']（兩區各自保留照片）';
@@ -1784,7 +1797,7 @@
     let autoPreuploadRunning2414=false, autoPreuploadQueued2414=false;
     async function runAutoPreupload2413(){
         if(autoPreuploadRunning2414){autoPreuploadQueued2414=true;return;}
-        if(!isAutoPreuploadEnabled2413()||batchBusy||loadingPhotos||exportingPhotos||isDragging||isDrawingBox)return;
+        if(!isAutoPreuploadEnabled2413()||batchBusy||loadingPhotos||exportingPhotos||isDragging||isDrawingBox||!helperSelected2425())return;
         if(document.querySelector('.modal-overlay[style*="flex"]'))return;
         const mode=document.getElementById('upload-transport')?.value||'relay';
         const relaySecret=relayInput238.value.trim();
@@ -1863,6 +1876,8 @@
     }
     async function syncPipeline233(btn,preuploadOnly,selectedEntries){
         if(batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前的圖片處理');
+        const helperCode=helperSelected2425();
+        if(!helperCode)return helperMissing2425();
         let entries;try{entries=selectedEntries||collectProductEntries();}catch(e){return alert(e.message);}
         if(!entries.length)return showToast('⚠️ 目前沒有含有代碼的相片可以同步！');
         if(autoPreuploadTimer2413){clearTimeout(autoPreuploadTimer2413);autoPreuploadTimer2413=null;}
@@ -1875,7 +1890,7 @@
         let attemptsNotice='',stopError=null;const errors=[],providerCounts={cloudinary:0,imgbb:0};
         const slider=document.getElementById('size-slider');const sliderWasDisabled=slider.disabled;
         const myWs=activeWorkspace244, myEpoch=sessionEpoch;
-        batchBusy=true;slider.disabled=true;relayInput238.disabled=relayCheck.disabled=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
+        batchBusy=true;document.getElementById('helper-code-v2425').disabled=true;slider.disabled=true;relayInput238.disabled=relayCheck.disabled=true;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=true;btn.innerText='⏳ 壓縮及上傳中...';
         syncReport('正在準備圖片…');setQuickStatus2413('⏳ 正在準備同步圖片…');
         try{
             const tasks=uploadTasks233(entries,quality),results=new Array(tasks.length);
@@ -1945,7 +1960,7 @@
                 alert('❌ 圖片未全部上傳，未建立商品。\n'+errors.slice(0,3).join('\n')+(errors.length>3?'\n其餘錯誤請看下方同步紀錄。':'')+'\n請保留照片及標籤，再依錯誤原因重試。');return;
             }
             if(preuploadOnly){syncReport('✅ 圖片已預先上傳，尚未建立商品。請按正式同步。\n'+detail);showToast('✅ 圖片已就緒，尚未建檔');return;}
-            const batchData=results.flat();phase='backend';
+            const batchData=results.flat().map(item=>({...item,helperCode}));phase='backend';
             entries.forEach(e=>state2462().uncertain.add(e.code));
             btn.innerText='⏳ 寫入 Google 後台確認中...';syncReport(detail+'\n正在等待 Google 後台確認…');setQuickStatus2413('⏳ 圖片完成，正在寫入 Google 後台…');backendStarted=performance.now();
             const result=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action:'batchSyncPriceFromTool',data:batchData})},45000,async res=>({ok:res.ok,status:res.status,text:await res.text()}));
@@ -1953,11 +1968,11 @@
             const finished=performance.now();batchData.forEach(item=>usedCodes.add(item.productCode.toUpperCase()));
             lastSyncSummary2413=`上次同步 ${batchData.length} 筆｜總耗時 ${seconds233(finished-started)}（沿用預傳 ${reused} 張）`;
             syncReport(`✅ 已同步 ${batchData.length} 筆商品｜總耗時 ${seconds233(finished-started)}\n`+detail+`\nGoogle 後台回應：${seconds233(finished-backendStarted)}`);
-            showToast(`✅ 同步完成！${batchData.length} 筆｜${seconds233(finished-started)}`);
+            showToast(`✅ 同步完成！${batchData.length} 筆｜小幫手 ${helperCode}｜${seconds233(finished-started)}`);
             noteSynced2462(entries);photoPickNoteSync25150_(batchData);renderThumbnailStrip();
             return true;
         }catch(e){const why=safeUploadMessage237(e.name==='AbortError'?'Google 後台回應逾時（45 秒）':e.message);const msg=phase==='backend'?'Google 後台未確認寫入結果，請先核對商品列表，勿盲目重送。':'圖片準備失敗，尚未送出商品資料。';syncReport('⚠️ '+msg+'\n'+why+'\n已成功上傳的圖片會在本次工作區保留。');setQuickStatus2413('⚠️ '+msg);alert('❌ '+msg+'\n'+why);}
-        finally{batchBusy=false;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;refreshLiveState2462();}
+        finally{batchBusy=false;document.getElementById('helper-code-v2425').disabled=!helperReady2425;slider.disabled=sliderWasDisabled;btn.innerText=originalText;relayInput238.disabled=relayCheck.disabled=false;preBtn.disabled=syncBtn.disabled=qualityEl.disabled=transportEl.disabled=false;refreshLiveState2462();}
     }
     // v24.6-LiveShare：必須收到 GAS success 後才允許分享，無法自行選取聊天室或代按送出。
     let liveSharePackage25113=null, liveShareSending25113=false, liveRecord2462=null;
@@ -2030,6 +2045,7 @@
                 if(updated.length)return showToast('⚠️ 有 '+updated.length+' 筆已同步商品修改了標籤，請展開「測試使用」按藍色按鈕更新');
                 return showToast('目前標價商品皆已同步；若要更新原商品，請展開「測試使用」按藍色按鈕');
             }
+            if(!helperSelected2425())return helperMissing2425();
             assertSeparate2462(entries,all);if(!confirmUncertain2462(entries))return;
         }catch(e){return alert(e.message);}
         let oaId=document.getElementById('line-oa-id').value.trim(),mode=document.getElementById('line-copy-mode').value;
@@ -2397,6 +2413,7 @@
                     return;
                 }
             }
+            if(!helperSelected2425())return helperMissing2425();
             assertSeparate2462(entries, all);
             if (!confirmUncertain2462(entries)) return;
         } catch (e) {
@@ -3111,6 +3128,55 @@ async function photoPickText25150_(greeting,entries,onProgress){
     const url=await photoPickPublishOperator25150_(entries,onProgress);
     return (greeting?greeting+'\n\n':'')+'🐾 點圖看價格・立即喊單\n'+url+'\n點選照片上的商品，選款式及數量後至官方 LINE 送出。';
 }
+
+    // v24.25：全裝置共用代號；每個分頁獨立選擇，初始不自動代選。
+    let helperReady2425=false,helperCodes2425=[],helperBusy2425=false;
+    function helperSelect2425(){return document.getElementById('helper-code-v2425');}
+    function helperSelected2425(){const v=helperSelect2425().value;return helperReady2425&&!helperBusy2425&&helperCodes2425.includes(v)?v:'';}
+    function helperMissing2425(){
+        const msg=helperReady2425?'尚未選擇小幫手代號，缺少相關資料，無法執行商品上傳。':'尚未讀取小幫手代號，請先重新讀取（測試使用）。';
+        alert(msg);helperSelect2425().focus();return false;
+    }
+    function helperSelectionChanged2425(){
+        const value=helperSelected2425();
+        document.getElementById('helper-status-v2425').textContent=value?'✅ 本批小幫手：'+value:'⚠️ 上傳商品前，請先選擇小幫手代號。';
+        if(value)scheduleAutoPreupload2413(300);
+    }
+    function helperRender2425(codes){
+        const old=helperSelect2425().value,del=document.getElementById('helper-delete-v2425'),oldDel=del.value;
+        helperCodes2425=codes.slice();helperReady2425=true;
+        const fill=(select,label,value)=>{select.replaceChildren(new Option(label,''),...codes.map(c=>new Option(c,c)));select.value=codes.includes(value)?value:'';};
+        fill(helperSelect2425(),'👥 小幫手代號 ▾',old);fill(del,'請選代號',oldDel);
+        helperSelect2425().disabled=batchBusy;
+    }
+    async function helperApi2425(action,code){
+        const r=await fetchTimed237(GAS_URL,{method:'POST',body:JSON.stringify({action,code,relaySecret:action==='helperListV25156'?'':relayInput238.value.trim()})},30000,async res=>({ok:res.ok,text:await res.text()}));
+        let x;try{x=JSON.parse(r.text);}catch(e){throw Error('GAS 尚未部署 v25.1.56，請先更新後台程式碼');}
+        if(!r.ok||!x.ok||!Array.isArray(x.codes))throw Error(x.message||'小幫手代號讀取未確認');
+        if(x.codes.some(c=>typeof c!=='string'||!/^[A-Z][A-Z0-9]{0,11}$/.test(c)))throw Error('後台小幫手代號格式錯誤');
+        return x.codes;
+    }
+    async function helperLoad2425(){
+        if(helperBusy2425||batchBusy)return;
+        helperBusy2425=true;
+        const status=document.getElementById('helper-manage-status-v2425');
+        status.textContent='正在讀取小幫手代號…';
+        try{const codes=await helperApi2425('helperListV25156');helperRender2425(codes);status.textContent='目前代號：'+(codes.join('、')||'尚無代號，請新增');}
+        catch(e){helperReady2425=false;helperSelect2425().disabled=true;status.textContent='❌ '+safeUploadMessage237(e.message);document.getElementById('helper-status-v2425').textContent='⚠️ 代號讀取失敗，請至測試使用重新讀取。';}
+        finally{helperBusy2425=false;if(helperReady2425)helperSelectionChanged2425();}
+    }
+    async function helperManage2425(kind){
+        if(helperBusy2425||batchBusy||loadingPhotos||exportingPhotos)return showToast('請先完成目前操作');
+        if(!relayInput238.value.trim())return alert('請先在測試使用下方填入 GAS 圖片代傳驗證碼');
+        const input=document.getElementById('helper-new-v2425'),del=document.getElementById('helper-delete-v2425');
+        const code=(kind==='add'?input.value:del.value).trim().toUpperCase(),status=document.getElementById('helper-manage-status-v2425');
+        if(!/^[A-Z][A-Z0-9]{0,11}$/.test(code))return alert('請輸入或選擇英文字母開頭的 1～12 碼英數代號');
+        if(kind==='delete'&&!confirm('確定刪除小幫手 '+code+'？過往商品與訂單紀錄不受影響。'))return;
+        helperBusy2425=true;helperSelect2425().disabled=true;status.textContent='正在更新共用代號…';
+        try{const codes=await helperApi2425(kind==='add'?'helperAddV25156':'helperDeleteV25156',code);helperRender2425(codes);if(kind==='add')input.value='';status.textContent='✅ '+(kind==='add'?'已新增 ':'已刪除 ')+code+'｜目前：'+(codes.join('、')||'尚無代號');showToast('✅ 小幫手代號已更新');}
+        catch(e){status.textContent='⚠️ '+safeUploadMessage237(e.message)+'。若回應逾時，請先重新讀取代號。';helperReady2425=false;helperSelect2425().disabled=true;}
+        finally{helperBusy2425=false;if(helperReady2425)helperSelectionChanged2425();}
+    }
 
     window.aiPriceInitialized2417=true;
 </script>
